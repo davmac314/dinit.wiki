@@ -1,0 +1,3 @@
+Welcome to the _Dinit_ wiki!
+
+_Dinit_ is a service supervisor with dependency support which can also act as the system "init" program. It was created with the intention of providing a portable init system with dependency management, that was functionally superior to many extant inits. Development goals include clean design, robustness, portability, usability, and avoiding feature bloat (whilst still handling common - and some less-common - use cases). _Dinit_ is designed to integrate with rather than subsume or replace other system software.
