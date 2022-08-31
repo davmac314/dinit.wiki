@@ -264,7 +264,7 @@ and exit Dinit; SIGQUIT exits Dinit immediately.
 # See Also
 
 
-**dinitctl**(8), **dinit-service**(5), **dinitcheck**(8).
+[**dinitctl**(8)](https://github.com/davmac314/dinit/wiki/DINITCTL(8)-man-page), [**dinit-service**(5)](https://github.com/davmac314/dinit/wiki/DINIT-SERVICE(5)-man-page), **dinitcheck**(8).
 
 
 <a name="author"></a>
