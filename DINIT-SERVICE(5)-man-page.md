@@ -607,7 +607,6 @@
 <span class="Li">depends-on = rcboot # Basic system services must be ready</span>
 </pre>
 </div>
-<pre></pre>
 <p class="Pp">Here is an examples for a filesystem check &quot;service&quot;,
     run by a script (<i>/etc/dinit.d/rootfscheck.sh</i>). The script may need to
     reboot the system, but the control socket may not have been created, so it
