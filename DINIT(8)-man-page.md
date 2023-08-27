@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <link rel="stylesheet" href="style.css" type="text/css" media="all"/>
 </head>
 <body>
 <table class="head">
@@ -38,10 +37,10 @@
     Linux. See <b>RUNNING AS SYSTEM MANAGER / PRIMARY INIT</b>.</p>
 <p class="Pp">Dinit reads service descriptions from files located in a service
     description directory, normally one of <i>/etc/dinit.d</i>,
-    <i>/usr/local/lib/dinit.d</i> or <i>/lib/dinit.d</i> for the system instance
-    or just <i>$HOME/.config/dinit.d</i> when run as a user process. See
-    <b>SERVICE DESCRIPTION FILES</b> for details of the service description
-    format.</p>
+    <i>/run/dinit.d</i>, <i>/usr/local/lib/dinit.d</i> or <i>/lib/dinit.d</i>
+    for the system instance or just <i>$HOME/.config/dinit.d</i> when run as a
+    user process. See <b>SERVICE DESCRIPTION FILES</b> for details of the
+    service description format.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
@@ -54,8 +53,8 @@
       provided.
     <p class="Pp">If not specified, the default is <i>$HOME/.config/dinit.d</i>
         or, for the system service manager, each of <i>/etc/dinit.d</i>,
-        <i>/usr/local/lib/dinit.d</i>, and <i>/lib/dinit.d</i> (searched in that
-        order).</p>
+        <i>/run/dinit.d/</i>, <i>/usr/local/lib/dinit.d</i>, and
+        <i>/lib/dinit.d</i> (searched in that order).</p>
   </dd>
   <dt id="e"><a class="permalink" href="#e"><b>-e</b> <i>file</i>,
     <b>--env-file</b> <i>file</i></a></dt>
@@ -136,13 +135,16 @@
 <h1 class="Sh" id="SERVICE_DESCRIPTION_FILES"><a class="permalink" href="#SERVICE_DESCRIPTION_FILES">SERVICE
   DESCRIPTION FILES</a></h1>
 <p class="Pp">Service description files specify the parameters of each service.
-    They are named for the service they describe, and are found in
-    <i>/etc/dinit.d</i> for a system instance or <i>$HOME/.config/dinit.d</i>
-    for a user instance.</p>
+    They are named for the service they describe, and are found in one of
+    several directories (including <i>/etc/dinit.d</i>) for a system instance or
+    <i>$HOME/.config/dinit.d</i> for a user instance (see also
+    <b>--services-dir</b> option).</p>
 <p class="Pp">Service description files are read by Dinit on an &quot;as
-    needed&quot; basis. Once a service description has been read the
-    configuration can be altered or reloaded via the <b>dinitctl</b>(8) program
-    (with some limitations).</p>
+    needed&quot; basis. Once loaded, a service description is never
+    automatically unloaded (even if the service stops or fails). A service
+    description can however be unloaded (if the service is stopped) or reloaded
+    (with some limitations) via <b>dinitctl</b>(8) using the <b>unload</b> and
+    <b>reload</b> subcommands respectively.</p>
 <p class="Pp">See <b>dinit-service</b>(5) for details of the format and
     available parameters.</p>
 </section>
@@ -262,6 +264,14 @@
       previous <b>!unset</b> and <b>!clear</b> commands.</dd>
 </dl>
 </div>
+<dl class="Bl-tag">
+  <dt><i>/etc/dinit.d</i>, <i>/run/dinit.d</i>, <i>/usr/local/lib/dinit.d</i>,
+    <i>/lib/dinit.d</i></dt>
+  <dd>Default locations for service description files. The directories are
+      searched in the order listed.</dd>
+  <dt><i>$HOME/.config/dinit.d</i></dt>
+  <dd>Default location for service description files for user instances.</dd>
+</dl>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="SIGNALS"><a class="permalink" href="#SIGNALS">SIGNALS</a></h1>
@@ -277,8 +287,8 @@
 <section class="Sh">
 <h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
   ALSO</a></h1>
-<p class="Pp"><b>dinitctl</b>(8), <b>dinit-service</b>(5),
-  <b>dinitcheck</b>(8).</p>
+<p class="Pp"><b>dinitctl</b>(8), <b>dinit-service</b>(5), <b>dinitcheck</b>(8),
+    <b>shutdown(8)</b>.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="AUTHOR"><a class="permalink" href="#AUTHOR">AUTHOR</a></h1>
@@ -287,8 +297,9 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">October 2022</td>
-    <td class="foot-os">Dinit 0.16.0</td>
+    <td class="foot-date">August 2023</td>
+    <td class="foot-os">Dinit 0.17.1pre</td>
   </tr>
 </table>
 </body>
+</html>
