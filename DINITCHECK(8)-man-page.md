@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <link rel="stylesheet" href="style.css" type="text/css" media="all"/>
 </head>
 <body>
 <table class="head">
@@ -44,14 +43,14 @@
 <dl class="Bl-tag">
   <dt id="d"><a class="permalink" href="#d"><b>-d</b> <i>dir</i>,
     <b>--services-dir</b> <i>dir</i></a></dt>
-  <dd>Specifies <i>dir</i> as the directory containing service definition files
+  <dd>Specifies <i>dir</i> as the directory containing service description files
       (can be given multiple times to specify multiple service directories).
       Default directories are not searched for services when this option is
       provided.
     <p class="Pp">If not specified, the default is <i>$HOME/.config/dinit.d</i>
         or, for the system service manager, each of <i>/etc/dinit.d/fR,
-        </i><i>/usr/local/lib/dinit.d</i>, and <i>/lib/dinit.d</i> (searched in
-        that order).</p>
+        </i><i>/run/dinit.d</i>, <i>/usr/local/lib/dinit.d</i>, and
+        <i>/lib/dinit.d</i> (searched in that order).</p>
   </dd>
   <dt id="help"><a class="permalink" href="#help"><b>--help</b></a></dt>
   <dd>Display brief help text and then exit.</dd>
@@ -84,8 +83,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">October 2022</td>
-    <td class="foot-os">Dinit 0.16.0</td>
+    <td class="foot-date">August 2023</td>
+    <td class="foot-os">Dinit 0.17.1pre</td>
   </tr>
 </table>
 </body>
