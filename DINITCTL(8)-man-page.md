@@ -26,6 +26,10 @@
     [<b>--pin</b>] [<b>--ignore-unstarted</b>] <i>service-name</i></p>
 <p class="Pp HP"><b>dinitctl</b> [<i>options</i>] <b>status</b>
     <i>service-name</i></p>
+<p class="Pp HP"><b>dinitctl</b> [<i>options</i>] <b>is-started</b>
+    <i>service-name</i></p>
+<p class="Pp HP"><b>dinitctl</b> [<i>options</i>] <b>is-failed</b>
+    <i>service-name</i></p>
 <p class="Pp HP"><b>dinitctl</b> [<i>options</i>] <b>restart</b>
     [<b>--no-wait</b>] [<b>--ignore-unstarted</b>] <i>service-name</i></p>
 <p class="Pp HP"><b>dinitctl</b> [<i>options</i>] <b>wake</b> [<b>--no-wait</b>]
@@ -48,8 +52,16 @@
     <i>from-service</i>] <i>to-service</i></p>
 <p class="Pp HP"><b>dinitctl</b> [<i>options</i>] <b>disable</b> [<b>--from</b>
     <i>from-service</i>] <i>to-service</i></p>
+<p class="Pp HP"><b>dinitctl</b> [<i>options</i>] <b>trigger</b>
+    <i>service-name</i></p>
+<p class="Pp HP"><b>dinitctl</b> [<i>options</i>] <b>untrigger</b>
+    <i>service-name</i></p>
 <p class="Pp HP"><b>dinitctl</b> [<i>options</i>] <b>setenv</b>
     [<i>name</i>[=<i>value</i>] <i>...</i>]</p>
+<p class="Pp HP"><b>dinitctl</b> [<i>options</i>] <b>catlog</b> [<b>--clear</b>]
+    <i>service-name</i></p>
+<p class="Pp HP"><b>dinitctl</b> [<i>options</i>] <b>signal</b> {
+    <i>signal-id</i> <i>service-name</i> | <b>--list</b> | <b>-l</b> }</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
@@ -83,8 +95,27 @@
       <b>DINIT_SOCKET_PATH</b> environment variable is used, with the default
       path (as documented for <b>dinit</b>(8)) used if the variable is
     unset.</dd>
+  <dt id="use"><a class="permalink" href="#use"><b>--use-passed-cfd</b></a></dt>
+  <dd>Instead of attempting to open a socket connection to the service daemon,
+      use a pre-opened connection that has been passed to the dinitctl process
+      from its parent via an open file descriptor. The file descriptor with the
+      connection is identified by the contents of the DINIT_CS_FD environment
+      variable.</dd>
   <dt id="quiet"><a class="permalink" href="#quiet"><b>--quiet</b></a></dt>
   <dd>Suppress status output, except for errors.</dd>
+  <dt id="offline"><a class="permalink" href="#offline"><b>--offline</b>,
+    <b>-o</b></a></dt>
+  <dd>Work &quot;offline&quot;, without communicating with the <b>dinit</b>
+      daemon. This is applicable only for the <b>enable</b> and <b>disable</b>
+      subcommands.</dd>
+  <dt id="services"><a class="permalink" href="#services"><b>--services-dir</b>
+    <i>dir</i>, <b>-d</b> <i>dir</i></a></dt>
+  <dd>Specifies <i>dir</i> as the directory containing service description files
+      (can be given multiple times to specify multiple service directories).
+      Default directories are not searched for services when this option is
+      provided. This option is ignored when <b>--offline</b> (<b>-o</b>) is not
+      also specified (otherwise, <b>dinitctl</b> can query the <b>dinit</b>
+      daemon for the service description directories).</dd>
 </dl>
 </section>
 <section class="Sh">
@@ -119,8 +150,16 @@
   <dt id="ignore"><a class="permalink" href="#ignore"><b>--ignore-unstarted</b></a></dt>
   <dd>If the service is not started or doesn't exist, ignore the command and
       return an exit code indicating success.</dd>
+  <dt id="clear"><a class="permalink" href="#clear"><b>--clear</b></a></dt>
+  <dd>Clear the log buffer for the service after displaying it.</dd>
   <dt id="service_name"><a class="permalink" href="#service_name"><i>service-name</i></a></dt>
   <dd>Specifies the name of the service to which the command applies.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="COMMAND_DESCRIPTIONS"><a class="permalink" href="#COMMAND_DESCRIPTIONS">COMMAND
+  DESCRIPTIONS</a></h1>
+<dl class="Bl-tag">
   <dt id="start"><a class="permalink" href="#start"><b>start</b></a></dt>
   <dd>Start the specified service. The service is marked as explicitly activated
       and will not be stopped automatically if its dependents stop. If the
@@ -149,6 +188,19 @@
       (pid) if applicable. If the service is stopped for any reason other than a
       normal stop, the reason for the service stopping will be displayed (along
       with any further relevant information, if available).</dd>
+  <dt id="is"><a class="permalink" href="#is"><b>is-started</b></a></dt>
+  <dd>Check if the specified service is currently started. Any other state
+      (including if the service is currently starting or stopping) will exit
+      without returning success. Unless <b>--quiet</b> is specified, the current
+      service status (STOPPED, STARTING, STARTED, STOPPING) will be printed to
+      standard output.</dd>
+  <dt id="is~2"><a class="permalink" href="#is~2"><b>is-failed</b></a></dt>
+  <dd>Check if the specified service is currently failed. The service counts as
+      failed if it is known it is currently stopped either because of startup
+      failure, timeout or dependency failure. Any other state, including
+      protocol and parse errors, will exit without returning success. Unless
+      <b>--quiet</b> is specified, the current service status (STOPPED,
+      STARTING, STARTED, STOPPING) will be printed to standard output.</dd>
   <dt id="restart"><a class="permalink" href="#restart"><b>restart</b></a></dt>
   <dd>Restart the specified service. The service will be stopped and then
       restarted, without affecting explicit activation status or dependency
@@ -247,6 +299,15 @@
         that is &quot;disabled&quot; may still be started if it is a dependency
         of another started service.</p>
   </dd>
+  <dt id="trigger"><a class="permalink" href="#trigger"><b>trigger</b></a></dt>
+  <dd>Mark the specified service (which must be a <i>triggered</i> service) as
+      having its external trigger set. This will allow the service to finish
+      starting.</dd>
+  <dt id="untrigger"><a class="permalink" href="#untrigger"><b>untrigger</b></a></dt>
+  <dd>Clear the trigger for the specified service (which must be a
+      <i>triggered</i> service). This will delay the service from starting,
+      until the trigger is set. If the service has already started, this will
+      have no immediate effect.</dd>
   <dt id="setenv"><a class="permalink" href="#setenv"><b>setenv</b></a></dt>
   <dd>Export one or more variables into the activation environment. The value
       can be provided on the command line or retrieved from the environment
@@ -254,6 +315,20 @@
       service will have these environment variables available. This is
       particularly useful for user services that need access to session
       information.</dd>
+  <dt id="catlog"><a class="permalink" href="#catlog"><b>catlog</b></a></dt>
+  <dd>Show the contents of the log buffer for the named service. This is
+      possible only if the log type of the service is set to <b>buffer</b>. If
+      the log is truncated or appears incomplete, a warning message follows the
+      output. If the <b>--clear</b> option is specified, the buffer is cleared
+      after displaying its contents.</dd>
+  <dt id="signal"><a class="permalink" href="#signal"><b>signal</b></a></dt>
+  <dd>Send a signal to the process associated with the specified service. The
+      <i>signal-id</i> can either be specified as an integer or signal name
+      (standard POSIX name minus the <b>SIG</b>- prefix; a limited selection of
+      signal names are recognised, including <b>TERM</b>, <b>HUP</b>, and
+      <b>KILL</b>). The <b>--list</b> (<b>-l</b>) option can be used (without
+      <i>signal-id</i> and <i>service-name</i>) to list the full set of
+      supported signal names.</dd>
 </dl>
 </section>
 <section class="Sh">
@@ -288,7 +363,7 @@
 <section class="Sh">
 <h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
   ALSO</a></h1>
-<p class="Pp"><b>dinit</b>(8), <b>dinit-service</b>(5).</p>
+<p class="Pp"><b>dinit</b>(8), <b>dinit-service</b>(5), <b>shutdown(8)</b>.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="AUTHOR"><a class="permalink" href="#AUTHOR">AUTHOR</a></h1>
@@ -297,8 +372,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">October 2022</td>
-    <td class="foot-os">Dinit 0.16.0</td>
+    <td class="foot-date">August 2023</td>
+    <td class="foot-os">Dinit 0.17.1pre</td>
   </tr>
 </table>
 </body>
