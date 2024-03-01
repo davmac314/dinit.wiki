@@ -20,7 +20,7 @@
 <section class="Sh">
 <h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
 <p class="Pp"><span class="Li">/etc/dinit.d/</span><i>service-name</i>,
-    $HOME/.config/dinit.d/<i>service-name</i></p>
+    $XDG_CONFIG_HOME/dinit.d/<i>service-name</i></p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
@@ -43,26 +43,32 @@
   TYPES</a></h2>
 <p class="Pp">There are five basic types of service:</p>
 <ul class="Bl-bullet">
-  <li><b>Process</b> services. This kind of service runs as a single process;
-      starting the service simply requires starting the process; stopping the
-      service is accomplished by stopping the process (via sending it a
-    signal).</li>
+  <li><b>Process</b> services. This kind of service runs a single supervised
+      process; the process is started when the service is started and stopped
+      when the service is stopped. If the process stops this also affects the
+      service state, i.e. the service's started/stopped state is linked to the
+      state of its associated process.</li>
   <li><b>Bgprocess</b> services (&quot;background process&quot; services). This
-      kind of service is similar to a regular process service, but the process
-      daemonizes or otherwise forks from the original process which starts it,
-      and the process ID is written to a file. Dinit can read the process ID
-      from the file and, if it is running as the system init process, can
-      supervise it.</li>
-  <li><b>Scripted</b> services are services which are started and stopped by a
-      command (which need not actually be a script, despite the name). They can
-      not be supervised.</li>
+      kind of service is similar to a regular process service, but is for a
+      process which &quot;daemonizes&quot; or otherwise forks from the original
+      process which starts it, and writes its new process ID to a file. Dinit
+      will read the process ID from the file and, if running as the system init
+      process or if the system provides the necessary facilities, can supervise
+      the process just as for a <b>process</b> service. When starting a
+      <b>bgprocess</b> service, Dinit will not consider the service to be fully
+      started until the original process forks and terminates.</li>
+  <li><b>Scripted</b> services are services which are started and stopped by
+      executing commands (which need not actually be scripts, despite the name).
+      Once a command completes successfully the service is considered started
+      (or stopped, as appropriate) by Dinit.</li>
   <li><b>Internal</b> services do not run as an external process at all. They
       can be started and stopped without any external action. They are useful
       for grouping other services (via service dependencies).</li>
   <li>Triggered services are similar to internal processes, but an external
-      trigger is required before they will start (i.e. their startup will pause
-      until the trigger occurs). The <b>dinitctl trigger</b> command can be used
-      to trigger such a service; see <b>dinitctl</b>(8).</li>
+      trigger is required before they will start (i.e. Dinit will not consider
+      them as started until the trigger is issued). The <b>dinitctl trigger</b>
+      command can be used to trigger such a service; see
+    <b>dinitctl</b>(8).</li>
 </ul>
 <p class="Pp">Independent of their type, the state of services can be linked to
     other services via dependency relationships, which are discussed in the next
@@ -72,12 +78,14 @@
 <h2 class="Ss" id="SERVICE_DEPENDENCIES"><a class="permalink" href="#SERVICE_DEPENDENCIES">SERVICE
   DEPENDENCIES</a></h2>
 <p class="Pp">A service dependency relationship, broadly speaking, specifies
-    that for one service to run, another must also be running. The first service
-    is the <i>dependent</i> service and the latter is the <i>dependency</i>
-    service (we will henceforth generally refer to the the dependency
-    relationship as the <i>relationship</i> and use <i>dependency</i> to refer
-    to the service). A dependency relationship is specified via the properties
-    of the dependent. There are different relationship types, as follows:</p>
+    that for one service to run, another must also be running; when starting a
+    service Dinit will wait until dependencies are satisfied before starting any
+    processes associated with the service. The first service is the
+    <i>dependent</i> service and the latter is the <i>dependency</i> service (we
+    will henceforth generally refer to the the dependency relationship as the
+    <i>relationship</i> and use <i>dependency</i> to refer to the service). A
+    dependency relationship is specified via the properties of the dependent.
+    There are different relationship types, as follows:</p>
 <ul class="Bl-bullet">
   <li>A <b>need</b> (or &quot;hard&quot;) relationship specifies that the
       dependent must wait for the dependency to be started before it starts, and
@@ -167,8 +175,9 @@
   <dt id="working"><a class="permalink" href="#working"><b>working-dir</b> =
     <i>directory</i></a></dt>
   <dd>Specifies the working directory for this service. For a scripted service,
-      this affects both the start command and the stop command. The value is
-      subject to variable substitution (see <b>VARIABLE SUBSTITUTION</b>).</dd>
+      this affects both the start command and the stop command. The default is
+      the directory containing the service description. The value is subject to
+      variable substitution (see <b>VARIABLE SUBSTITUTION</b>).</dd>
   <dt id="run"><a class="permalink" href="#run"><b>run-as</b> =
     <i>user-id</i></a></dt>
   <dd>Specifies which user to run the process(es) for this service as. Specify
@@ -186,7 +195,9 @@
       <b>--env-file</b> option (see <b>dinit</b>(8)). The file is read when the
       service is loaded, therefore values from it can be used in variable
       substitutions (see <b>VARIABLE SUBSTITUTION</b>). Variable substitution is
-      not performed on the <b>env-file</b> property value itself.</dd>
+      not performed on the <b>env-file</b> property value itself. If the path is
+      not absolute, it is resolved relative to the directory containing the
+      service description.</dd>
   <dt id="restart"><a class="permalink" href="#restart"><b>restart</b> = {yes |
     true | no | false}</a></dt>
   <dd>Indicates whether the service should automatically restart if it stops,
@@ -200,7 +211,7 @@
       order having been issued), an automatic process restart is performed,
       without first stopping any dependent services and without the service
       changing state. The normal restart restrictions (such as
-      <b>restart-limit-count) apply.</b></dd>
+      <b>restart-limit-count</b>) apply.</dd>
   <dt id="restart~2"><a class="permalink" href="#restart~2"><b>restart-delay</b>
     = <i>XXX.YYYY</i></a></dt>
   <dd>Specifies the minimum time (in seconds) between automatic restarts. The
@@ -717,11 +728,15 @@
     `<b>word</b>' if variable is set). Unlike in shell expansion, the
     substituted <b>word</b> does not itself undergo expansion and cannot contain
     closing brace characters or whitespace, even if quoted.</p>
-<p class="Pp">Note command-line variable substitution occurs after splitting the
-    line into separate arguments and so a single environment variable cannot be
-    used to add multiple arguments to a command line. If a designated variable
-    is not defined, it is replaced with an empty (zero-length) string, possibly
-    producing a zero-length argument.</p>
+<p class="Pp">Note that by default, command-line variable substitution occurs
+    after splitting the line into separate arguments and so a single environment
+    variable cannot be used to add multiple arguments to a command line. If a
+    designated variable is not defined, it is replaced with an empty
+    (zero-length) string, possibly producing a zero-length argument. To alter
+    this behaviour use a slash after <b>$</b>, as in `<b>$/NAME</b>'; the
+    expanded value will then be split into several arguments separate by
+    whitespace or, if the value is empty or consists only of whitespace, will
+    collapse (instead of producing an empty or whitespace argument).</p>
 <p class="Pp">Variable substitution occurs when the service is loaded.
     Therefore, it is typically not useful for dynamically changing service
     parameters (including command line) based on a variable that is inserted
@@ -742,7 +757,10 @@
 </ul>
 <p class="Pp">Note that since variable substitution is performed on service
     load, the values seen by a service process may differ from those used for
-    substitution, if they have been changed in the meantime.</p>
+    substitution, if they have been changed in the meantime. Using environment
+    variable values in service commands and parameters can be used as means to
+    provide easily-adjustable service configuration, but is not ideal for this
+    purpose and alternatives should be considered.</p>
 </section>
 </section>
 <section class="Sh">
@@ -763,6 +781,7 @@
 <span class="Li">depends-on = rcboot # Basic system services must be ready</span>
 </pre>
 </div>
+<pre></pre>
 <p class="Pp">Here is an examples for a filesystem check &quot;service&quot;,
     run by a script (<i>/etc/dinit.d/scripts/rootfscheck.sh</i>). The script may
     need to reboot the system, but the control socket may not have been created,
@@ -792,8 +811,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">August 2023</td>
-    <td class="foot-os">Dinit 0.17.1pre</td>
+    <td class="foot-date">January 2024</td>
+    <td class="foot-os">Dinit 0.18.0</td>
   </tr>
 </table>
 </body>
