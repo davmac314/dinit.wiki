@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <link rel="stylesheet" href="style.css" type="text/css" media="all"/>
 </head>
 <body>
 <table class="head">
@@ -372,8 +371,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">August 2023</td>
-    <td class="foot-os">Dinit 0.17.1pre</td>
+    <td class="foot-date">January 2024</td>
+    <td class="foot-os">Dinit 0.18.0</td>
   </tr>
 </table>
 </body>
