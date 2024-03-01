@@ -37,10 +37,10 @@
     Linux. See <b>RUNNING AS SYSTEM MANAGER / PRIMARY INIT</b>.</p>
 <p class="Pp">Dinit reads service descriptions from files located in a service
     description directory, normally one of <i>/etc/dinit.d</i>,
-    <i>/run/dinit.d</i>, <i>/usr/local/lib/dinit.d</i> or <i>/lib/dinit.d</i>
-    for the system instance or just <i>$HOME/.config/dinit.d</i> when run as a
-    user process. See <b>SERVICE DESCRIPTION FILES</b> for details of the
-    service description format.</p>
+    <i>/run/dinit.d</i>, <i>/usr/local/lib/dinit.d</i> and <i>/lib/dinit.d</i>
+    for the system instance or <i>$XDG_CONFIG_HOME/dinit.d</i> and
+    <i>$HOME/.config/dinit.d</i> when run as a user process. See <b>SERVICE
+    DESCRIPTION FILES</b> for details of the service description format.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
@@ -51,10 +51,11 @@
       This can be specified multiple times for multiple service directories. The
       default directories are not searched for services when this option is
       provided.
-    <p class="Pp">If not specified, the default is <i>$HOME/.config/dinit.d</i>
-        or, for the system service manager, each of <i>/etc/dinit.d</i>,
-        <i>/run/dinit.d/</i>, <i>/usr/local/lib/dinit.d</i>, and
-        <i>/lib/dinit.d</i> (searched in that order).</p>
+    <p class="Pp">If not specified, the default for the user instance is
+        <i>$XDG_CONFIG_HOME/dinit.d</i> and <i>$HOME/.config/dinit.d</i> or, for
+        the system instance, each of <i>/etc/dinit.d</i>, <i>/run/dinit.d/</i>,
+        <i>/usr/local/lib/dinit.d</i>, and <i>/lib/dinit.d</i> (searched in that
+        order).</p>
   </dd>
   <dt id="e"><a class="permalink" href="#e"><b>-e</b> <i>file</i>,
     <b>--env-file</b> <i>file</i></a></dt>
@@ -78,11 +79,13 @@
   <dt id="l"><a class="permalink" href="#l"><b>-l</b> <i>path</i>,
     <b>--log-file</b> <i>path</i></a></dt>
   <dd>Species <i>path</i> as the path to the log file, to which Dinit will log
-      status and error messages. Note that when running as the system service
-      manager, Dinit does not begin logging until the log service has started.
-      Using this option inhibits logging via the syslog facility, however, all
-      logging messages are duplicated as usual to the console (so long as no
-      service owns the console).</dd>
+      status and error messages. Using this option inhibits logging via the
+      syslog facility, however, all logging messages are duplicated as usual to
+      the console (as long as <b>--quiet</b> has not also been specified). Note
+      that when running as the system init, Dinit will continue if it cannot
+      open the specified file, and will attempt to open it again once the root
+      file system is writable. If not running as the system init and the file
+      cannot be opened, Dinit will immediately exit with an error.</dd>
   <dt id="s"><a class="permalink" href="#s"><b>-s</b>, <b>--system</b></a></dt>
   <dd>Run as the system service manager. This is the default if invoked as the
       root user. This option affects the default service definition directory
@@ -106,7 +109,9 @@
       exit rather than executing the <b>shutdown</b> program.</dd>
   <dt id="q"><a class="permalink" href="#q"><b>-q</b>, <b>--quiet</b></a></dt>
   <dd>Run with no output to the terminal/console. This disables service status
-      messages and sets the log level for the console log to <b>NONE</b>.</dd>
+      messages and sets the log level for the console log to <b>none</b>. To
+      re-enable (some) output, use the <b>--console-level</b> option after this
+      option.</dd>
   <dt id="b"><a class="permalink" href="#b"><b>-b</b> <i>path</i>,
     <b>--cgroup-path</b> <i>path</i></a></dt>
   <dd>Specify the path to resolve relative cgroup paths against. If service
@@ -129,6 +134,20 @@
         preceding <b>--service</b>/<b>-t</b>) provided on the command line. See
         the <b>COMMAND LINE FROM KERNEL</b> section.</p>
   </dd>
+  <dt id="console"><a class="permalink" href="#console"><b>--console-level</b>
+    <i>level</i></a></dt>
+  <dd>Specify the minimum log level of messages that should be logged to the
+      console. From highest to lowest, the levels are <b>error</b>, <b>warn</b>,
+      <b>info</b> and <b>debug</b>. Use a level of <b>none</b> to suppress all
+      messages. Note that unless <b>--quiet</b> (<b>-q</b>) is also specified,
+      service state change messages (service started, stopped etc) are always
+      output.</dd>
+  <dt id="log"><a class="permalink" href="#log"><b>--log-level</b>
+    <i>level</i></a></dt>
+  <dd>Specify the minimum log level of messages that should be sent to the
+      primary log (syslog facility or file). From highest to lowest, the levels
+      are <b>error</b>, <b>warn</b>, <b>info</b> and <b>debug</b>. Use a level
+      of <b>none</b> to suppress all messages.</dd>
 </dl>
 </section>
 <section class="Sh">
@@ -137,8 +156,8 @@
 <p class="Pp">Service description files specify the parameters of each service.
     They are named for the service they describe, and are found in one of
     several directories (including <i>/etc/dinit.d</i>) for a system instance or
-    <i>$HOME/.config/dinit.d</i> for a user instance (see also
-    <b>--services-dir</b> option).</p>
+    <i>$XDG_CONFIG_HOME/dinit.d</i> and <i>$HOME/.config/dinit.d</i> for a user
+    instance (see also <b>--services-dir</b> option).</p>
 <p class="Pp">Service description files are read by Dinit on an &quot;as
     needed&quot; basis. Once loaded, a service description is never
     automatically unloaded (even if the service stops or fails). A service
@@ -210,6 +229,31 @@
 </section>
 </section>
 <section class="Sh">
+<h1 class="Sh" id="LOGGING"><a class="permalink" href="#LOGGING">LOGGING</a></h1>
+<p class="Pp">Dinit &quot;logs&quot; via two mechanisms simultaneously: the
+    &quot;console&quot; (standard output, not necessarily associated with an
+    actual console if <b>dinit</b> was started with output directed elsewhere)
+    and the &quot;main log facility&quot; which is the syslog facility by
+    default but which may be directed to a file.</p>
+<p class="Pp">Various options are available to control the types and
+    &quot;levels&quot; of message that will be sent to each facility, and the
+    destination of the main facility. The levels available (from low to high)
+    are <b>debug</b>, <b>notice</b>, <b>warn</b>, and <b>error</b>. Selecting a
+    particular log level for facility will cause the facility to receive
+    messages of that level and higher. The special level <b>none</b> inhibits a
+    facility from receiving any messages.</p>
+<p class="Pp">Service status messages (service started or stopped) have a
+    nominal level of <b>notice</b>, except for failure which has a level of
+    <b>error</b> or <b>warn</b> in case of transitive failure (due to a
+    dependency). These messages are, by default, always issued to the console
+    regardless of level, unless the <b>--quiet</b> (<b>-q</b>) option has been
+    used.</p>
+<p class="Pp">To debug boot issues it may be useful to use <b>-q</b> (which also
+    sets the level to <b>none</b>) and then also reset the level via the
+    <b>--console-level</b> option to either <b>warn</b> or <b>error</b>. This
+    will reduce noise in the output from successful service startup.</p>
+</section>
+<section class="Sh">
 <h1 class="Sh" id="COMMAND_LINE_FROM_KERNEL"><a class="permalink" href="#COMMAND_LINE_FROM_KERNEL">COMMAND
   LINE FROM KERNEL</a></h1>
 <p class="Pp">When running as PID 1, <b>dinit</b> may process the command line
@@ -269,8 +313,9 @@
     <i>/lib/dinit.d</i></dt>
   <dd>Default locations for service description files. The directories are
       searched in the order listed.</dd>
-  <dt><i>$HOME/.config/dinit.d</i></dt>
-  <dd>Default location for service description files for user instances.</dd>
+  <dt><i>$XDG_CONFIG_HOME/dinit.d</i>, <i>$HOME/.config/dinit.d</i></dt>
+  <dd>Default location for service description files for user instances. The
+      directories are searched in the order listed.</dd>
 </dl>
 </section>
 <section class="Sh">
@@ -297,8 +342,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">August 2023</td>
-    <td class="foot-os">Dinit 0.17.1pre</td>
+    <td class="foot-date">January 2024</td>
+    <td class="foot-os">Dinit 0.18.0</td>
   </tr>
 </table>
 </body>
