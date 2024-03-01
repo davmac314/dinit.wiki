@@ -47,6 +47,23 @@
       This option determines the default path to the control socket used to
       communicate with the <b>dinit</b> daemon process (it does not override the
       <b>-p</b> option).</dd>
+  <dt id="i"><a class="permalink" href="#i"><b>-i</b>, <b>--initial</b></a></dt>
+  <dd>Issue the specified command additionally for the initial status of the
+      services (when <b>dinit-monitor</b> is started). Without this option, the
+      command is only executed whenever service status changes.</dd>
+  <dt id="str"><a class="permalink" href="#str"><b>--str-started</b>
+    <i>started-text</i></a></dt>
+  <dd>Specify the text used for the substitution of the status in the command
+      (as specified by the <b>--command</b> option) when a service starts.</dd>
+  <dt id="str~2"><a class="permalink" href="#str~2"><b>--str-stopped</b>
+    <i>stopped-text</i></a></dt>
+  <dd>Specify the text used for the substitution of the status in the command
+      (as specified by the <b>--command</b> option) when a service stops.</dd>
+  <dt id="str~3"><a class="permalink" href="#str~3"><b>--str-failed</b>
+    <i>failed-text</i></a></dt>
+  <dd>Specify the text used for the substitution of the status in the command
+      (as specified by the <b>--command</b> option) when a service fails to
+      start.</dd>
   <dt id="socket"><a class="permalink" href="#socket"><b>--socket-path</b>
     <i>socket-path</i>, <b>-p</b> <i>socket-path</i></a></dt>
   <dd>Specify the path to the socket used for communicating with the service
@@ -90,8 +107,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">August 2023</td>
-    <td class="foot-os">Dinit 0.17.1pre</td>
+    <td class="foot-date">January 2024</td>
+    <td class="foot-os">Dinit 0.18.0</td>
   </tr>
 </table>
 </body>
