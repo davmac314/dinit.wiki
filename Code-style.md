@@ -1,1 +1,0 @@
-See https://github.com/davmac314/dinit/blob/master/doc/CODE-STYLE.
