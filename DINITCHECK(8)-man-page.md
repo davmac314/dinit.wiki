@@ -108,8 +108,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">January 2024</td>
-    <td class="foot-os">Dinit 0.18.0</td>
+    <td class="foot-date">September 2024</td>
+    <td class="foot-os">Dinit 0.19.0</td>
   </tr>
 </table>
 </body>
