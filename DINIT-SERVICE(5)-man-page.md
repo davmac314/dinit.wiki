@@ -38,6 +38,9 @@
     and other attributes are specified via property settings, the format of
     which are documented in the <b>SERVICE PROPERTIES</b> subsection, which also
     lists the available properties.</p>
+<p class="Pp">In addition to service properties, some meta-commands can be used
+    within service description files. See the <b>META-COMMANDS</b> subsection
+    for more information.</p>
 <section class="Ss">
 <h2 class="Ss" id="SERVICE_TYPES"><a class="permalink" href="#SERVICE_TYPES">SERVICE
   TYPES</a></h2>
@@ -64,11 +67,11 @@
   <li><b>Internal</b> services do not run as an external process at all. They
       can be started and stopped without any external action. They are useful
       for grouping other services (via service dependencies).</li>
-  <li>Triggered services are similar to internal processes, but an external
-      trigger is required before they will start (i.e. Dinit will not consider
-      them as started until the trigger is issued). The <b>dinitctl trigger</b>
-      command can be used to trigger such a service; see
-    <b>dinitctl</b>(8).</li>
+  <li><b>Triggered</b> services are similar to internal processes, but an
+      external trigger is required before they will start (i.e. Dinit will not
+      consider them as started until the trigger is issued). The <b>dinitctl
+      trigger</b> command can be used to trigger such a service; see
+      <b>dinitctl</b>(8).</li>
 </ul>
 <p class="Pp">Independent of their type, the state of services can be linked to
     other services via dependency relationships, which are discussed in the next
@@ -108,18 +111,9 @@
       will have no effect on the dependent. This type of relationship is
       specified using a <b>waits-for</b> property.</li>
 </ul>
-<p class="Pp">Note that process-based services always wait for their dependency
-    relationships to be satisfied (by the dependency starting, or failing to
-    start in case of a waits-for relationship) before their process is launched.
-    Conversely, a termination signal will not in general be sent to a service
-    process until the service has no active dependents.</p>
-<p class="Pp">Since in general dependencies should remain started so long as
-    their dependent does, an attachment forms between the two once both are
-    started. This attachment is released when the dependent stops, and the
-    dependency will then stop, unless it has other attachments or it has been
-    explicitly started independently. Attachments between a dependent and
-    dependency are re-created if a dependency starts (or starts again) while the
-    dependent is still started.</p>
+<p class="Pp">See the <b>SERVICE ACTIVATION MODEL</b> section in <b>dinit</b>(8)
+    for more details of how service dependencies affect starting and stopping of
+    services.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="SERVICE_PROPERTIES"><a class="permalink" href="#SERVICE_PROPERTIES">SERVICE
@@ -129,10 +123,18 @@
     the service, dependencies of the service, and other service
   configuration.</p>
 <p class="Pp">Each line of the file can specify a single property value,
-    expressed as `<i>property-name</i> = <i>value</i>'. Comments begin with a
-    hash mark (#) and extend to the end of the line (they must be separated from
-    setting values by at least one whitespace character). Values are interpreted
-    literally, except that:</p>
+    expressed as `<i>property-name</i> = <i>value</i>', or
+    `<i>property-name</i>: <i>value</i>'. There is currently no functional
+    difference between either form of assignment, but note that some settings
+    will override any previous setting of the same property whereas some
+    effectively add a new distinct property, and it is recommended to use `=' or
+    `:' (respectively) to distinguish them.</p>
+<p class="Pp">A small selection of properties can have their value appended to,
+    once set on a previous line, by specifying the property name again and using
+    the `+=' operator in place of `=' (or `:').</p>
+<p class="Pp">Comments begin with a hash mark (#) and extend to the end of the
+    line (they must be separated from setting values by at least one whitespace
+    character). Values are interpreted literally, except that:</p>
 <ul class="Bl-bullet">
   <li>White space (comprised of spaces, tabs, etc) is collapsed to a single
       space, except leading or trailing white space around the property value,
@@ -145,10 +147,15 @@
       characters (such as &quot;#&quot;) inside the quotes. The quote characters
       are not considered part of the property value. White space appearing
       inside quotes does not act as a delimiter for tokens.</li>
-  <li>A backslash (\) can be used to escape the next character, causing it to
-      lose any special meaning and become part of the property value. A double
-      backslash (\\) is collapsed to a single backslash within the parameter
-      value. White space preceded by a backslash will not separate tokens.</li>
+  <li>A backslash (\) can be used (even inside double quotes) to escape the next
+      character, causing it to lose any special meaning and become part of the
+      property value (escaped newlines are an exception&#x2014;they mark the end
+      of a comment, and otherwise are treated as an unescaped space, allowing a
+      property value to extend to the next line; in this case, the following
+      line must begin with leading whitespace). A double backslash (\\) is
+      collapsed to a single backslash within the parameter value. White space
+      preceded by a backslash can be used to include whitespace within a
+    token.</li>
 </ul>
 <p class="Pp">Setting a property generally overrides any previous setting (from
     prior lines). However some properties are set additively; these include
@@ -160,18 +167,38 @@
   <dd>Specifies the service type; see the <b>SERVICE TYPES</b> section.</dd>
   <dt id="command"><a class="permalink" href="#command"><b>command</b> =
     <i>command-string</i></a></dt>
+  <dd></dd>
+  <dt id="command~2"><a class="permalink" href="#command~2"><b>command</b> +=
+    <i>command-string-addendum</i></a></dt>
   <dd>Specifies the command, including command-line arguments, for starting the
       process. Applies only to <b>process</b>, <b>bgprocess</b> and
       <b>scripted</b> services. The value is subject to variable substitution
       (see <b>VARIABLE SUBSTITUTION</b>).</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>The `+=' operator can be used with this setting to append to a command set
+      previously.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="stop"><a class="permalink" href="#stop"><b>stop-command</b> =
     <i>command-string</i></a></dt>
+  <dd></dd>
+  <dt id="stop~2"><a class="permalink" href="#stop~2"><b>stop-command</b> +=
+    <i>command-string-addendum</i></a></dt>
   <dd>Specifies the command to stop the service (optional). Applicable to
       <b>process</b>, <b>bgprocess</b> and <b>scripted</b> services. If
       specified for <b>process</b> or <b>bgprocess</b> services, the &quot;stop
       command&quot; will be executed in order to stop the service, instead of
       signalling the service process. The value is subject to variable
       substitution (see <b>VARIABLE SUBSTITUTION</b>).</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>The `+=' operator can be used with this setting to append to a command set
+      previously.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="working"><a class="permalink" href="#working"><b>working-dir</b> =
     <i>directory</i></a></dt>
   <dd>Specifies the working directory for this service. For a scripted service,
@@ -199,11 +226,18 @@
       not absolute, it is resolved relative to the directory containing the
       service description.</dd>
   <dt id="restart"><a class="permalink" href="#restart"><b>restart</b> = {yes |
-    true | no | false}</a></dt>
+    true | on-failure | no | false}</a></dt>
   <dd>Indicates whether the service should automatically restart if it stops,
       including due to unexpected process termination or a dependency stopping.
-      Note that if a service stops due to user request, automatic restart is
-      inhibited. The default is to automatically restart.</dd>
+      Specifying <b>on-failure</b> for a <b>process</b> or <b>bgprocess</b>
+      service causes the service to be restarted only when the exit status of
+      the service process is non-zero, or if the process was terminated via a
+      signal (other than SIGHUP, SIGINT, SIGUSR1, SIGUSR2 or SIGTERM, which
+      indicate deliberate termination). Specifying <b>on-failure</b> for any
+      other type of service is the same as specifying <b>false</b> (the service
+      will not restart automatically). Note that if a service stops due to user
+      request, automatic restart is inhibited. The default is to automatically
+      restart.</dd>
   <dt id="smooth"><a class="permalink" href="#smooth"><b>smooth-recovery</b> =
     {yes | true | no | false}</a></dt>
   <dd>Applies only to <b>process</b> and <b>bgprocess</b> services. When set to
@@ -238,7 +272,7 @@
       group will be terminated via SIGKILL). The timeout period begins only when
       all dependencies have been satisfied. The default value is 60. A value of
       0 allows unlimited start time.</dd>
-  <dt id="stop~2"><a class="permalink" href="#stop~2"><b>stop-timeout</b> =
+  <dt id="stop~3"><a class="permalink" href="#stop~3"><b>stop-timeout</b> =
     <i>XXX.YYY</i></a></dt>
   <dd>Specifies the time in seconds allowed for the service to stop. If the
       service takes longer than this, its process group is sent a SIGKILL signal
@@ -253,17 +287,21 @@
       process exits, and will supervise the process with the discovered process
       ID. Dinit may also send signals to the process ID to stop the service; if
       <b>dinit</b> runs as a privileged user the path should have appropriate
-      permissions to permit abuse by untrusted unprivileged processes.
-    <p class="Pp">The value is subject to variable substitution (see <b>VARIABLE
-        SUBSTITUTION</b>).</p>
-  </dd>
-  <dt id="depends"><a class="permalink" href="#depends"><b>depends-on</b> =
+      permissions to permit abuse by untrusted unprivileged processes.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>The value is subject to variable substitution (see <b>VARIABLE
+      SUBSTITUTION</b>).</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt id="depends"><a class="permalink" href="#depends"><b>depends-on</b>:
     <i>service-name</i></a></dt>
   <dd>This service depends on the named service. Starting this service will
       start the named service; the command to start this service will not be
       executed until the named service has started. If the named service stops
       then this service will also be stopped.</dd>
-  <dt id="depends~2"><a class="permalink" href="#depends~2"><b>depends-ms</b> =
+  <dt id="depends~2"><a class="permalink" href="#depends~2"><b>depends-ms</b>:
     <i>service-name</i></a></dt>
   <dd>This service has a &quot;milestone&quot; dependency on the named service.
       Starting this service will start the named service; this service will not
@@ -271,26 +309,38 @@
       named service does not start. Once the named (dependent) service reaches
       the started state, however, the dependency may stop without affecting the
       dependent service.</dd>
-  <dt id="waits"><a class="permalink" href="#waits"><b>waits-for</b> =
+  <dt id="waits"><a class="permalink" href="#waits"><b>waits-for</b>:
     <i>service-name</i></a></dt>
   <dd>When this service is started, wait for the named service to finish
       starting (or to fail starting) before commencing the start procedure for
       this service. Starting this service will automatically start the named
       service. If the named service fails to start, this service will start as
       usual (subject to other dependencies being met).</dd>
-  <dt id="waits~2"><a class="permalink" href="#waits~2"><b>waits-for.d</b> =
+  <dt id="depends~3"><a class="permalink" href="#depends~3"><b>depends-on.d</b>:
     <i>directory-path</i></a></dt>
   <dd>For each file name in <i>directory-path</i> which does not begin with a
-      dot, add a <b>waits-for</b> dependency to the service with the same name.
+      dot, add a <b>depends-on</b> dependency to the service with the same name.
       Note that contents of files in the specified directory are not
       significant; expected usage is to have symbolic links to the associated
       service description files, but this is not required. Failure to read the
       directory contents, or to find any of the services named within, is not
-      considered fatal.
-    <p class="Pp">The directory path, if not absolute, is relative to the
-        directory containing the service description file.</p>
-  </dd>
-  <dt id="after"><a class="permalink" href="#after"><b>after</b> =
+      considered fatal.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>The directory path, if not absolute, is relative to the directory
+      containing the service description file.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt id="depends~4"><a class="permalink" href="#depends~4"><b>depends-ms.d</b>:
+    <i>directory-path</i></a></dt>
+  <dd>As for <b>depends-on.d</b>, but with dependency type
+    <b>depends-ms</b>.</dd>
+  <dt id="waits~2"><a class="permalink" href="#waits~2"><b>waits-for.d</b>:
+    <i>directory-path</i></a></dt>
+  <dd>As for <b>depends-on.d</b>, but with dependency type
+    <b>waits-for</b>.</dd>
+  <dt id="after"><a class="permalink" href="#after"><b>after</b>:
     <i>service-name</i></a></dt>
   <dd>When starting this service, if the named service is also starting, wait
       for the named service to finish starting before bringing this service up.
@@ -299,7 +349,7 @@
       this service will not cause it to start (nor wait for it in that case). It
       does not by itself cause the named service to be loaded (if loaded later,
       the &quot;after&quot; relationship will be enforced from that point).</dd>
-  <dt id="before"><a class="permalink" href="#before"><b>before</b> =
+  <dt id="before"><a class="permalink" href="#before"><b>before</b>:
     <i>service-name</i></a></dt>
   <dd>When starting the named service, if this service is also starting, wait
       for this service to finish starting before bringing the named service up.
@@ -312,23 +362,26 @@
   <dd>When this service terminates (i.e. starts successfully, and then stops of
       its own accord), the named service should be started. Note that the named
       service is not loaded until that time; naming an invalid service will not
-      cause this service to fail to load.
-    <p class="Pp">This can be used for a service that supplies an interactive
-        &quot;recovery mode&quot; for another service; once the user exits the
-        recovery shell, the primary service (as named via this setting) will
-        then start. It also supports multi-stage system startup where later
-        service description files reside on a separate filesystem that is
-        mounted during the first stage; such service descriptions will not be
-        found at initial start, and so cannot be started directly, but can be
-        chained via this directive.</p>
-    <p class="Pp">The chain is not executed if the initial service was
-        explicitly stopped, stopped due to a dependency stopping (for any
-        reason), if it will restart (including due to a dependent restarting),
-        or if its process terminates abnormally or with an exit status
-        indicating an error. However, if the <b>always-chain</b> option is set
-        the chain is started regardless of the reason and the status of this
-        service termination.</p>
-  </dd>
+      cause this service to fail to load.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>This can be used for a service that supplies an interactive &quot;recovery
+      mode&quot; for another service; once the user exits the recovery shell,
+      the primary service (as named via this setting) will then start. It also
+      supports multi-stage system startup where later service description files
+      reside on a separate filesystem that is mounted during the first stage;
+      such service descriptions will not be found at initial start, and so
+      cannot be started directly, but can be chained via this directive.</dd>
+  <dt></dt>
+  <dd>The chain is not executed if the initial service was explicitly stopped,
+      stopped due to a dependency stopping (for any reason), if it will restart
+      (including due to a dependent restarting), or if its process terminates
+      abnormally or with an exit status indicating an error. However, if the
+      <b>always-chain</b> option is set the chain is started regardless of the
+      reason and the status of this service termination.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="socket"><a class="permalink" href="#socket"><b>socket-listen</b> =
     <i>socket-path</i></a></dt>
   <dd>Pre-open a socket for the service and pass it to the service using the
@@ -336,10 +389,14 @@
       &quot;socket activation&quot;, but does allow any process trying to
       connect to the specified socket to do so immediately after the service is
       started (even before the service process is properly prepared to accept
-      connections).
-    <p class="Pp">The path value is subject to variable substitution (see
-        <b>VARIABLE SUBSTITUTION</b>).</p>
-  </dd>
+      connections).</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>The path value is subject to variable substitution (see <b>VARIABLE
+      SUBSTITUTION</b>).</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="socket~2"><a class="permalink" href="#socket~2"><b>socket-permissions</b>
     = <i>octal-permissions-mask</i></a></dt>
   <dd>Gives the permissions for the socket specified using <b>socket-listen</b>.
@@ -467,12 +524,11 @@
       agent for another service. The named service must be a process-based
       service with <b>log-type</b> set to <b>pipe</b>. This setting is only
       valid for <b>process</b> and <b>bgprocess</b> services.</dd>
-  <dt id="options"><a class="permalink" href="#options"><b>options</b> =
+  <dt id="options"><a class="permalink" href="#options"><b>options</b>:
     <i>option</i>...</a></dt>
   <dd>Specifies various options for this service. See the <b>OPTIONS</b>
-      section. This directive can be specified multiple times to set additional
-      options.</dd>
-  <dt id="load"><a class="permalink" href="#load"><b>load-options</b> =
+      section.</dd>
+  <dt id="load"><a class="permalink" href="#load"><b>load-options</b>:
     <i>load_option</i>...</a></dt>
   <dd>Specifies options for interpreting other settings when loading this
       service description. Currently there are two available options. One is
@@ -490,31 +546,39 @@
       setting) has a specified value, an entry will be created in the system
       &quot;utmp&quot; database which tracks processes and logged-in users.
       Typically this database is used by the &quot;who&quot; command to list
-      logged-in users. The entry will be cleared when the service terminates.
-    <p class="Pp">The <b>inittab-id</b> setting specifies the &quot;inittab
-        id&quot; to be written in the entry for the process. The value is
-        normally quite meaningless. However, it should be distinct (or unset)
-        for separate processes. It is typically limited to a very short
-      length.</p>
-    <p class="Pp">The &quot;utmp&quot; database is mostly a historical artifact.
-        Access to it on some systems is prone to denial-of-service by
-        unprivileged users. It is therefore recommended that this setting not be
-        used. However, &quot;who&quot; and similar utilities may not work
-        correctly without this setting (or <b>inittab-line</b>) enabled
-        appropriately.</p>
-    <p class="Pp">This setting has no effect if Dinit was not built with support
-        for writing to the &quot;utmp&quot; database. It applies only to
-        <b>process</b> services.</p>
-  </dd>
+      logged-in users. The entry will be cleared when the service
+    terminates.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>The <b>inittab-id</b> setting specifies the &quot;inittab id&quot; to be
+      written in the entry for the process. The value is normally quite
+      meaningless. However, it should be distinct (or unset) for separate
+      processes. It is typically limited to a very short length.</dd>
+  <dt></dt>
+  <dd>The &quot;utmp&quot; database is mostly a historical artifact. Access to
+      it on some systems is prone to denial-of-service by unprivileged users. It
+      is therefore recommended that this setting not be used. However,
+      &quot;who&quot; and similar utilities may not work correctly without this
+      setting (or <b>inittab-line</b>) enabled appropriately.</dd>
+  <dt></dt>
+  <dd>This setting has no effect if Dinit was not built with support for writing
+      to the &quot;utmp&quot; database. It applies only to <b>process</b>
+      services.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="inittab~2"><a class="permalink" href="#inittab~2"><b>inittab-line</b>
     = <i>tty-name-string</i></a></dt>
   <dd>This specifies the tty line that will be written to the &quot;utmp&quot;
       database when this service is started. Normally, for a terminal login
       service, it would match the terminal device name on which the login
-      process runs, without the &quot;/dev/&quot; prefix.
-    <p class="Pp">See the description of the <b>inittab-id</b> setting for
-        details.</p>
-  </dd>
+      process runs, without the &quot;/dev/&quot; prefix.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>See the description of the <b>inittab-id</b> setting for details.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="rlimit"><a class="permalink" href="#rlimit"><b>rlimit-nofile</b> =
     <i>resource-limits</i></a></dt>
   <dd>Specifies the number of file descriptors that a process may have open
@@ -544,15 +608,19 @@
       relative to the cgroup in which <b>dinit</b> is running (as determined at
       startup or specified by options). The latter can only be used if there is
       only a single cgroup hierarchy (either the cgroups v2 hierarchy with no
-      cgroups v1 hierarchies, or a single cgroups v1 hierarchy).
-    <p class="Pp">Note that due to the &quot;no internal processes&quot; rule in
-        cgroups v2, a relative path must typically begin with &quot;..&quot; if
-        cgroups v2 are used.</p>
-    <p class="Pp">The named cgroup must already exist prior to the service
-        starting; it will not be created by <b>dinit</b>.</p>
-    <p class="Pp">This setting is only available if <b>dinit</b> was built with
-        cgroups support.</p>
-  </dd>
+      cgroups v1 hierarchies, or a single cgroups v1 hierarchy).</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>Note that due to the &quot;no internal processes&quot; rule in cgroups v2,
+      a relative path must typically begin with &quot;..&quot; if cgroups v2 are
+      used.</dd>
+  <dt></dt>
+  <dd>The named cgroup must already exist prior to the service starting; it will
+      not be created by <b>dinit</b>.</dd>
+  <dt></dt>
+  <dd>This setting is only available if <b>dinit</b> was built with cgroups
+      support.</dd>
 </dl>
 </section>
 <section class="Ss">
@@ -564,26 +632,34 @@
       be directed to the console (or precisely, to the device to which
       <b>dinit</b>'s standard output stream is connected). A service running on
       the console prevents other services from running on the console (they will
-      queue for the console).
-    <p class="Pp">Proper operation of this option (and related options) assumes
-        that <b>dinit</b> is itself attached correctly to the console device (or
-        a terminal, in which case that terminal will be used as the
-        &quot;console&quot;).</p>
-    <p class="Pp">The <i>interrupt</i> key (normally control-C) may be active
-        for process / scripted services that run on the console, depending on
-        terminal configuration and operating-system specifics. The interrupt
-        signal (SIGINT), however, is masked by default (but see
-        <b>unmask-intr</b>).</p>
-  </dd>
+      queue for the console).</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>Proper operation of this option (and related options) assumes that
+      <b>dinit</b> is itself attached correctly to the console device (or a
+      terminal, in which case that terminal will be used as the
+      &quot;console&quot;).</dd>
+  <dt></dt>
+  <dd>The <i>interrupt</i> key (normally control-C) may be active for process /
+      scripted services that run on the console, depending on terminal
+      configuration and operating-system specifics. The interrupt signal
+      (SIGINT), however, is masked by default (but see <b>unmask-intr</b>).</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="starts"><a class="permalink" href="#starts"><b>starts-on-console</b></a></dt>
   <dd>Specifies that this service uses the console during service startup. This
       is identical to <b>runs-on-console</b> except that the console will be
       released (available for running other services) once the service has
       started. It is applicable only for <b>bgprocess</b> and <b>scripted</b>
-      services.
-    <p class="Pp">As for the <b>runs-on-console</b> option, the <i>interrupt</i>
-        key will be enabled while the service has the console.</p>
-  </dd>
+      services.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>As for the <b>runs-on-console</b> option, the <i>interrupt</i> key will be
+      enabled while the service has the console.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="shares"><a class="permalink" href="#shares"><b>shares-console</b></a></dt>
   <dd>Specifies that this service should be given access to the console (input
       and output will be connected to the console), but that it should not
@@ -591,11 +667,15 @@
       this way will not delay the startup of services which require exclusive
       access to the console (see <b>starts-on-console</b>,
       <b>runs-on-console</b>) nor will it be itself delayed if such services are
-      already running.
-    <p class="Pp">This is mutually exclusive with both <b>starts-on-console</b>
-        and <b>runs-on-console</b>; setting this option unsets both those
-        options, and setting either of those options unsets this option.</p>
-  </dd>
+      already running.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>This is mutually exclusive with both <b>starts-on-console</b> and
+      <b>runs-on-console</b>; setting this option unsets both those options, and
+      setting either of those options unsets this option.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="unmask"><a class="permalink" href="#unmask"><b>unmask-intr</b></a></dt>
   <dd>For services that run or start on the console, specifies that the terminal
       interrupt signal (SIGINT, normally invoked by control-C) should be
@@ -603,19 +683,24 @@
       but typically will cause it to terminate. This option may therefore be
       used to allow a service to be terminated by the user via a keypress
       combination. In combination with <b>skippable</b>, it may allow service
-      startup to be skipped.
-    <p class="Pp">A service with this option will typically also have the
-        <b>start-interruptible</b> option set.</p>
-    <p class="Pp">Note that whether an interrupt can be generated, and the key
-        combination required to do so, depends on the operating system's
-        handling of the console device and, if it is a terminal, how the
-        terminal is configured; see <b>stty</b>(1).</p>
-    <p class="Pp">Note also that a process may choose to mask or unmask the
-        interrupt signal of its own accord, once it has started. Shells, in
-        particular, may unmask the signal; it might not be possible to reliably
-        run a shell script on the console without allowing a user to interrupt
-        it.</p>
-  </dd>
+      startup to be skipped.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>A service with this option will typically also have the
+      <b>start-interruptible</b> option set.</dd>
+  <dt></dt>
+  <dd>Note that whether an interrupt can be generated, and the key combination
+      required to do so, depends on the operating system's handling of the
+      console device and, if it is a terminal, how the terminal is configured;
+      see <b>stty</b>(1).</dd>
+  <dt></dt>
+  <dd>Note also that a process may choose to mask or unmask the interrupt signal
+      of its own accord, once it has started. Shells, in particular, may unmask
+      the signal; it might not be possible to reliably run a shell script on the
+      console without allowing a user to interrupt it.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="starts~2"><a class="permalink" href="#starts~2"><b>starts-rwfs</b></a></dt>
   <dd>This service mounts the root filesystem read/write (or at least mounts the
       normal writable filesystems for the system). This prompts Dinit to attempt
@@ -635,12 +720,16 @@
   <dd>Pass an open Dinit control socket to the process when launching it (the
       <i>DINIT_CS_FD</i> environment variable will be set to the file descriptor
       of the socket). This allows the service to issue commands to Dinit even if
-      the regular control socket is not available yet.
-    <p class="Pp">Using this option has security implications! The service which
-        receives the control socket must close it before launching any untrusted
-        processes. You should not use this option unless the service is designed
-        to receive a Dinit control socket.</p>
-  </dd>
+      the regular control socket is not available yet.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>Using this option has security implications! The service which receives
+      the control socket must close it before launching any untrusted processes.
+      You should not use this option unless the service is designed to receive a
+      Dinit control socket.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="start~2"><a class="permalink" href="#start~2"><b>start-interruptible</b></a></dt>
   <dd>Indicates that this service can have its startup interrupted (cancelled),
       by sending it the SIGINT signal. If service state changes such that this
@@ -652,12 +741,15 @@
   <dd>For scripted services, indicates that if the service startup process
       terminates via an interrupt signal (SIGINT), then the service should be
       considered started. Note that if the interrupt was issued by Dinit to
-      cancel startup, the service will instead be considered stopped.
-    <p class="Pp">This can be combined with options such as
-        <b>starts-on-console</b> to allow skipping certain non-essential
-        services (such as filesystem checks) using the <i>interrupt</i> key
-        (typically control-C).</p>
-  </dd>
+      cancel startup, the service will instead be considered stopped.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>This can be combined with options such as <b>starts-on-console</b> to
+      allow skipping certain non-essential services (such as filesystem checks)
+      using the <i>interrupt</i> key (typically control-C).</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="signal"><a class="permalink" href="#signal"><b>signal-process-only</b></a></dt>
   <dd>Signal the service process only, rather than its entire process group,
       whenever sending it a signal for any reason.</dd>
@@ -671,15 +763,17 @@
       terminating them. This option is intended to allow system shutdown scripts
       to run without any possible interference from &quot;leftover&quot; or
       orphaned processes (for example, unmounting file systems usually requires
-      that the file systems are no longer in use).
-    <p class="Pp">This option must be used with care since the signal broadcast
-        does not discriminate and potentially kills other services (or their
-        shutdown scripts); a strict dependency ordering is suggested, i.e. every
-        other service should either be a (possibly transitive) dependency or
-        dependent of the service with this option set.</p>
-    <p class="Pp">This option can be used for scripted and internal services
-        only.</p>
-  </dd>
+      that the file systems are no longer in use).</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>This option must be used with care since the signal broadcast does not
+      discriminate and potentially kills other services (or their shutdown
+      scripts); a strict dependency ordering is suggested, i.e. every other
+      service should either be a (possibly transitive) dependency or dependent
+      of the service with this option set.</dd>
+  <dt></dt>
+  <dd>This option can be used for scripted and internal services only.</dd>
 </dl>
 </section>
 <section class="Ss">
@@ -734,7 +828,7 @@
     designated variable is not defined, it is replaced with an empty
     (zero-length) string, possibly producing a zero-length argument. To alter
     this behaviour use a slash after <b>$</b>, as in `<b>$/NAME</b>'; the
-    expanded value will then be split into several arguments separate by
+    expanded value will then be split into several arguments separated by
     whitespace or, if the value is empty or consists only of whitespace, will
     collapse (instead of producing an empty or whitespace argument).</p>
 <p class="Pp">Variable substitution occurs when the service is loaded.
@@ -762,6 +856,23 @@
     provide easily-adjustable service configuration, but is not ideal for this
     purpose and alternatives should be considered.</p>
 </section>
+<section class="Ss">
+<h2 class="Ss" id="META-COMMANDS"><a class="permalink" href="#META-COMMANDS">META-COMMANDS</a></h2>
+<p class="Pp">A number of meta-commands can be used in service description
+    files. A meta-command is indicated by an 'at' sign, <b>@</b>, at the
+    beginning of the line (possibly preceded by whitespace). Arguments to a
+    meta-command follow on the same line and are interpreted as for setting
+    values.</p>
+<p class="Pp">The following commands are available:</p>
+<dl class="Bl-tag">
+  <dt><b>@include</b> <i>path</i></dt>
+  <dd>Include the contents of another file, specified via its full path. If the
+      specified file does not exist, an error is produced.</dd>
+  <dt><b>@include-opt</b> <i>path</i></dt>
+  <dd>As for <b>@include</b>, but produces no error if the named file does not
+      exist.</dd>
+</dl>
+</section>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
@@ -778,7 +889,7 @@
 <span class="Li">logfile = /var/log/mysqld.log</span>
 <span class="Li">smooth-recovery = true</span>
 <span class="Li">restart = false</span>
-<span class="Li">depends-on = rcboot # Basic system services must be ready</span>
+<span class="Li">depends-on: rcboot # Basic system services must be ready</span>
 </pre>
 </div>
 <pre></pre>
@@ -796,10 +907,10 @@
 <span class="Li">type = scripted</span>
 <span class="Li">command = /etc/dinit.d/scripts/rootfscheck.sh</span>
 <span class="Li">restart = false</span>
-<span class="Li">options = starts-on-console pass-cs-fd</span>
-<span class="Li">options = start-interruptible skippable</span>
-<span class="Li">depends-on = early-filesystems  # /proc and /dev</span>
-<span class="Li">depends-on = device-node-daemon</span>
+<span class="Li">options: starts-on-console pass-cs-fd</span>
+<span class="Li">options: start-interruptible skippable</span>
+<span class="Li">depends-on: early-filesystems  # /proc and /dev</span>
+<span class="Li">depends-on: device-node-daemon</span>
 </pre>
 </div>
 <p class="Pp">More examples are provided with the Dinit distribution.</p>
@@ -811,8 +922,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">January 2024</td>
-    <td class="foot-os">Dinit 0.18.0</td>
+    <td class="foot-date">September 2024</td>
+    <td class="foot-os">Dinit 0.19.0</td>
   </tr>
 </table>
 </body>
