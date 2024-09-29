@@ -38,9 +38,11 @@
 <p class="Pp">Dinit reads service descriptions from files located in a service
     description directory, normally one of <i>/etc/dinit.d</i>,
     <i>/run/dinit.d</i>, <i>/usr/local/lib/dinit.d</i> and <i>/lib/dinit.d</i>
-    for the system instance or <i>$XDG_CONFIG_HOME/dinit.d</i> and
-    <i>$HOME/.config/dinit.d</i> when run as a user process. See <b>SERVICE
-    DESCRIPTION FILES</b> for details of the service description format.</p>
+    for the system instance or <i>$XDG_CONFIG_HOME/dinit.d</i>,
+    <i>$HOME/.config/dinit.d</i>, <i>/etc/dinit.d/user</i>,
+    <i>/usr/lib/dinit.d/user</i> and <i>/usr/local/lib/dinit.d/user</i> when run
+    as a user process. See <b>SERVICE DESCRIPTION FILES</b> for details of the
+    service description format.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
@@ -48,15 +50,16 @@
   <dt id="d"><a class="permalink" href="#d"><b>-d</b> <i>dir</i>,
     <b>--services-dir</b> <i>dir</i></a></dt>
   <dd>Specifies <i>dir</i> as the directory containing service definition files.
-      This can be specified multiple times for multiple service directories. The
-      default directories are not searched for services when this option is
-      provided.
-    <p class="Pp">If not specified, the default for the user instance is
-        <i>$XDG_CONFIG_HOME/dinit.d</i> and <i>$HOME/.config/dinit.d</i> or, for
-        the system instance, each of <i>/etc/dinit.d</i>, <i>/run/dinit.d/</i>,
-        <i>/usr/local/lib/dinit.d</i>, and <i>/lib/dinit.d</i> (searched in that
-        order).</p>
-  </dd>
+      This can be specified multiple times for multiple service
+    directories.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>The default service directories are listed in the <b>FILES</b> section.
+      Note that the default directories will not be searched when the
+      <b>-d</b>/<b>--services-dir</b> option is specified.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="e"><a class="permalink" href="#e"><b>-e</b> <i>file</i>,
     <b>--env-file</b> <i>file</i></a></dt>
   <dd>Read initial environment from <i>file</i>. For the system init process,
@@ -201,6 +204,56 @@
     terminate (or, if running as system manager, will perform the appropriate
     type of system shutdown).</p>
 <section class="Ss">
+<h2 class="Ss" id="SERVICE_ACTIVATION_MODEL"><a class="permalink" href="#SERVICE_ACTIVATION_MODEL">SERVICE
+  ACTIVATION MODEL</a></h2>
+<p class="Pp">Dinit maintains a set of running services, some of which have been
+    explicitly activated and some of which are active only because they are a
+    dependency of another active service. Initially, only the <b>boot</b>
+    service (or another service or services as specified via the command line)
+    will be explicitly activated. There are both &quot;hard&quot; dependencies
+    between services, and (various types of) &quot;soft&quot; dependencies; see
+    <b>dinit-service</b>(5) for details.</p>
+<p class="Pp">For a service to start, all its hard dependencies must first start
+    successfully; if any of them fail, the dependent will not be started.</p>
+<p class="Pp">In the case of services which are associated with an external
+    process, the process will not be started until all hard dependencies have
+    already started; in the case of a service which fails to start due to a
+    dependency failing, the service command will never be run.</p>
+<p class="Pp">If a process associated with a running service terminates, the
+    service will stop automatically (this can be affected by service settings,
+    and the service may also restart automatically). If the service will not be
+    automatically restarted, any explicit activation will be removed. When
+    stopping a service with an associated running process, the process will not
+    be signalled for termination (or have its termination command executed)
+    until all dependent services have been stopped.</p>
+<p class="Pp">If a service stops, and is a hard dependency of another service,
+    the other service must also stop (and will be stopped automatically, though
+    may restart automatically if configured to do so, which may in turn also
+    cause the dependency to restart).</p>
+<p class="Pp">Services can be explicitly activated using the <b>dinitctl</b>(8)
+    subcommand, <b>start</b> (activating a service will also cause it to start,
+    if it is not already started). Explicit activation can be removed using the
+    <b>release</b> subcommand (which will stop the service only if it is not
+    also a dependency of another active service). Note that the <b>stop</b>
+    subcommand also removes explicit activation, but can fail with no effect if
+    the service will not be stopped (due to being a dependency of another active
+    service).</p>
+<p class="Pp">If a running service is not explicitly activated and has no
+    running dependents, it will be stopped. As a consequence, a service stopping
+    may result in some or all of its dependencies also stopping. A general rule
+    is that starting a service by explicitly activating it will also start any
+    of its dependencies which are not currently started, and that then stopping
+    the same service will result in the same set of dependencies also stopping;
+    there are exceptions to this, however - in particular, a stopped service
+    which is a soft dependency of an otherwise unrelated active service may be
+    started as a result of the starting of a third service, of which it is also
+    a dependency, and in this case the third service stopping again will not
+    cause the first to stop, since the second service remains an active
+    dependent (it is not likely that this particular quirk of behaviour will
+    ever be problematic or even noticed, but it is described here for
+    completeness).</p>
+</section>
+<section class="Ss">
 <h2 class="Ss" id="CHARACTER_SET_HANDLING"><a class="permalink" href="#CHARACTER_SET_HANDLING">CHARACTER
   SET HANDLING</a></h2>
 <p class="Pp">Dinit does no character set translation. Dinit's own output is in
@@ -313,7 +366,9 @@
     <i>/lib/dinit.d</i></dt>
   <dd>Default locations for service description files. The directories are
       searched in the order listed.</dd>
-  <dt><i>$XDG_CONFIG_HOME/dinit.d</i>, <i>$HOME/.config/dinit.d</i></dt>
+  <dt><i>$XDG_CONFIG_HOME/dinit.d</i>, <i>$HOME/.config/dinit.d</i>,
+    <i>/etc/dinit.d/user</i>, <i>/usr/lib/dinit.d/user</i>,
+    <i>/usr/local/lib/dinit.d/user</i></dt>
   <dd>Default location for service description files for user instances. The
       directories are searched in the order listed.</dd>
 </dl>
@@ -342,8 +397,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">January 2024</td>
-    <td class="foot-os">Dinit 0.18.0</td>
+    <td class="foot-date">September 2024</td>
+    <td class="foot-os">Dinit 0.19.0</td>
   </tr>
 </table>
 </body>
