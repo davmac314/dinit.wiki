@@ -125,23 +125,28 @@
   <dd>Do not wait for issued command to complete; exit immediately.</dd>
   <dt id="pin"><a class="permalink" href="#pin"><b>--pin</b></a></dt>
   <dd>Pin the service in the requested state. The service will not leave the
-      state until it is unpinned.
-    <p class="Pp">A service that is pinned stopped cannot be marked active, that
-        is, start commands issued to the service have no effect. Dependents (via
-        hard dependency relationships) of the pinned service will be unable to
-        start.</p>
-    <p class="Pp">A service that is pinned started cannot be stopped, however
-        its explicit activation can be removed (eg via the <b>stop</b> or
-        <b>release</b> commands). Once unpinned, a service which is not
-        explicitly activated, and which has no active dependents, will
-        automatically stop. If a pinned-started service fails to start, the pin
-        is removed.</p>
-    <p class="Pp">Note that a pin takes effect while the service is
-        starting/stopping, before it reaches the target state. Stopping or
-        restarting a service that is pinned started and which is already
-        starting or started is not possible. Similarly, starting a service which
-        is pinned stopped and which is stopping or stopped is not possible.</p>
-  </dd>
+      state until it is unpinned.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>A service that is pinned stopped cannot be marked active, that is, start
+      commands issued to the service have no effect. Dependents (via hard
+      dependency relationships) of the pinned service will be unable to
+    start.</dd>
+  <dt></dt>
+  <dd>A service that is pinned started cannot be stopped, however its explicit
+      activation can be removed (eg via the <b>stop</b> or <b>release</b>
+      commands). Once unpinned, a service which is not explicitly activated, and
+      which has no active dependents, will automatically stop. If a
+      pinned-started service fails to start, the pin is removed.</dd>
+  <dt></dt>
+  <dd>Note that a pin takes effect while the service is starting/stopping,
+      before it reaches the target state. Stopping or restarting a service that
+      is pinned started and which is already starting or started is not
+      possible. Similarly, starting a service which is pinned stopped and which
+      is stopping or stopped is not possible.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="force"><a class="permalink" href="#force"><b>--force</b></a></dt>
   <dd>Stop the service even if it will require stopping other services which
       depend on the specified service. When applied to the <b>restart</b>
@@ -202,12 +207,10 @@
       STARTING, STARTED, STOPPING) will be printed to standard output.</dd>
   <dt id="restart"><a class="permalink" href="#restart"><b>restart</b></a></dt>
   <dd>Restart the specified service. The service will be stopped and then
-      restarted, without affecting explicit activation status or dependency
-      links from dependents.</dd>
+      restarted, without affecting explicit activation status.</dd>
   <dt id="wake"><a class="permalink" href="#wake"><b>wake</b></a></dt>
-  <dd>Start the specified service after reattaching dependency links from all
-      active dependents of the specified service. The service will not be marked
-      explicitly activated, and so will stop if all the dependents stop.</dd>
+  <dd>Start the specified service. The service will not be marked explicitly
+      activated, and so will stop if all the dependents stop.</dd>
   <dt id="release"><a class="permalink" href="#release"><b>release</b></a></dt>
   <dd>Clear the explicit activation mark from a service (the service will then
       stop if it has no active dependents).</dd>
@@ -228,53 +231,67 @@
       dependencies to and unload the service. However it is not completely
       equivalent to doing a proper unload/reload; some altered settings may not
       take effect until the service is restarted, and some cannot be changed at
-      all while the service is running.
-    <p class="Pp">In particular, the type of a running service cannot be
-        changed; nor can the <b>inittab-id</b>, <b>inittab-line</b>, or
-        <b>pid-file</b> settings, or the <b>runs-on-console</b> or
-        <b>shares-console</b> flags. If any hard dependencies are added to a
-        running service, the dependencies must already be started.</p>
-  </dd>
+      all while the service is running.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>In particular, the type of a running service cannot be changed; nor can
+      the <b>inittab-id</b>, <b>inittab-line</b>, or <b>pid-file</b> settings,
+      or the <b>runs-on-console</b> or <b>shares-console</b> flags. If any hard
+      dependencies are added to a running service, the dependencies must already
+      be started.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="list"><a class="permalink" href="#list"><b>list</b></a></dt>
   <dd>List loaded services and their state. Before each service, one of the
       following state indicators is displayed:
     <p class="Pp"></p>
-  </dd>
-</dl>
-<div class="Bd-indent">
-<pre>[{+}&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;] &#x2014; service has started.
+    <pre>[{+}&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;] &#x2014; service has started.
 [{&#x00A0;}&lt;&lt;&#x00A0;&#x00A0;&#x00A0;] &#x2014; service is starting.
 [&#x00A0;&#x00A0;&#x00A0;&lt;&lt;{&#x00A0;}] &#x2014; service is starting, will stop once started.
 [{&#x00A0;}&gt;&gt;&#x00A0;&#x00A0;&#x00A0;] &#x2014; service is stopping, will start once stopped.
 [&#x00A0;&#x00A0;&#x00A0;&gt;&gt;{&#x00A0;}] &#x2014; service is stopping.
-[&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;{-}] &#x2014; service has stopped.</pre>
-<p class="Pp">The &lt;&lt; and &gt;&gt; symbols represent a transition state
-    (starting and stopping respectively); curly braces indicate the target state
-    (left: started, right: stopped); square brackets are used if the service is
-    marked active (target state will always be started if this is the case).</p>
-<p class="Pp">An 's' in place of '+' means that the service startup was skipped
-    (possible only if the service is configured as skippable). An 'X' in place
-    of '-' means that the service failed to start, or that the service process
-    unexpectedly terminated with an error status or signal while running.</p>
-<p class="Pp">Additional information, if available, will be printed after the
-    service name: whether the service owns, or is waiting to acquire, the
-    console; the process ID; the exit status or signal that caused
-  termination.</p>
-</div>
+[&#x00A0;&#x00A0;&#x00A0;&#x00A0;&#x00A0;{-}] &#x2014; service has stopped.
+    </pre>
+    <p class="Pp">The '&lt;&lt;' and '&gt;&gt;' symbols represent a transition
+        state (starting and stopping respectively); curly braces indicate the
+        target state (left: started, right: stopped); square brackets are used
+        if the service is marked active (target state will always be started if
+        this is the case).</p>
+  </dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>An 's' in place of '+' means that the service startup was skipped
+      (possible only if the service is configured as skippable). An 'X' in place
+      of '-' means that the service failed to start, or that the service process
+      unexpectedly terminated with an error status or signal while running.</dd>
+  <dt></dt>
+  <dd>Additional information, if available, will be printed after the service
+      name: whether the service owns, or is waiting to acquire, the console; the
+      process ID; the exit status or signal that caused termination.</dd>
+</dl>
 <dl class="Bl-tag">
   <dt id="shutdown"><a class="permalink" href="#shutdown"><b>shutdown</b></a></dt>
   <dd>Stop all services (without restart) and terminate Dinit. If issued to the
       system instance of Dinit, this will also shut down the system.</dd>
   <dt id="add_dep"><a class="permalink" href="#add_dep"><b>add-dep</b></a></dt>
   <dd>Add a dependency between two services. The <i>dependency-type</i> must be
-      one of <b>regular</b>, <b>milestone</b> or <b>waits-for</b>. Note that
-      adding a regular dependency requires that the service states are
-      consistent with the dependency (i.e. if the &quot;from&quot; service is
-      started, the &quot;to&quot; service must also be started). Circular
-      dependency chains may not be created.</dd>
+      one of <b>need</b>, <b>milestone</b> or <b>waits-for</b>. Note that adding
+      a <b>need</b> dependency requires that the service states are consistent
+      with the dependency (i.e. if the &quot;from&quot; service is started, the
+      &quot;to&quot; service must also be started). Circular dependency chains
+      may not be created.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>The <i>dependency-type</i> <b>regular</b> is also supported, as a
+      deprecated alias of <b>need</b>.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="rm_dep"><a class="permalink" href="#rm_dep"><b>rm-dep</b></a></dt>
   <dd>Remove a dependency between two services. The <i>dependency-type</i> must
-      be one of <b>regular</b>, <b>milestone</b> or <b>waits-for</b>. If the
+      be one of <b>need</b>, <b>milestone</b> or <b>waits-for</b>. If the
       &quot;to&quot; service is not otherwise active it may be stopped as a
       result of removing the dependency.</dd>
   <dt id="enable"><a class="permalink" href="#enable"><b>enable</b></a></dt>
@@ -284,20 +301,27 @@
       stop if the dependent stops), and it creates a symbolic link in the
       directory specified via the <b>waits-for.d</b> directive in the service
       description (there must be only one such directive) so that the dependency
-      will survive between sessions.
-    <p class="Pp">If the <b>--from</b> option is not used to specify the
-        dependent, the dependency is created from the <b>boot</b> service by
-        default.</p>
-  </dd>
+      will survive between sessions.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>If the <b>--from</b> option is not used to specify the dependent, the
+      dependency is created from the <b>boot</b> service by default.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="disable"><a class="permalink" href="#disable"><b>disable</b></a></dt>
   <dd>Permanently disable a <b>waits-for</b> dependency between two services.
       This is the complement of the <b>enable</b> command; see the description
-      above for more information.
-    <p class="Pp">Note that the <b>disable</b> command affects only the
-        dependency specified (or implied). It has no other effect, and a service
-        that is &quot;disabled&quot; may still be started if it is a dependency
-        of another started service.</p>
-  </dd>
+      above for more information.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>Note that the <b>disable</b> command affects only the dependency specified
+      (or implied). It has no other effect, and a service that is
+      &quot;disabled&quot; may still be started if it is a dependency of another
+      started service.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="trigger"><a class="permalink" href="#trigger"><b>trigger</b></a></dt>
   <dd>Mark the specified service (which must be a <i>triggered</i> service) as
       having its external trigger set. This will allow the service to finish
@@ -371,8 +395,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">January 2024</td>
-    <td class="foot-os">Dinit 0.18.0</td>
+    <td class="foot-date">September 2024</td>
+    <td class="foot-os">Dinit 0.19.0</td>
   </tr>
 </table>
 </body>
