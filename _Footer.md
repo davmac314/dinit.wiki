@@ -1,4 +1,4 @@
-Copyright (C) 2016-2024 [Davin McCall](https://github.com/davmac314)
+Copyright (C) 2016-2025 [Davin McCall](https://github.com/davmac314)
 <!--
 I'm not sure it should be here
 & Dinit project [Contributors](https://github.com/davmac314/dinit/blob/master/CONTRIBUTORS)
