@@ -20,7 +20,7 @@
 </section>
 <section class="Sh">
 <h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
-<p class="Pp"><b>shutdown</b> [<b>-r</b>|<b>-h</b>|<b>-p</b>]
+<p class="Pp"><b>shutdown</b> [<b>-r</b>|<b>-h</b>|<b>-p</b>|<b>-s</b>]
     [<b>--use-passed-cfd</b>] [<b>--system</b>]
   <br/>
   <b>halt</b> [<i>options...</i>]
@@ -43,7 +43,9 @@
 <p class="Pp">Note that for consistency with other packages &quot;halt&quot; and
     &quot;poweroff&quot; aliases are provided, however they have no special
     significance. The default action is to power down the system if called as
-    either &quot;shutdown&quot;, &quot;halt&quot;, or &quot;poweroff&quot;.</p>
+    any of &quot;shutdown&quot;, &quot;halt&quot;, or &quot;poweroff&quot;.</p>
+<p class="Pp">Some features are available only on certain operating systems (and
+    require kernel support).</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
@@ -53,6 +55,10 @@
   <dt id="r"><a class="permalink" href="#r"><b>-r</b></a></dt>
   <dd>Request a shutdown followed by restart. This is the default if executed as
       <b>reboot</b>.</dd>
+  <dt id="k"><a class="permalink" href="#k"><b>-k</b></a></dt>
+  <dd>Shutdown the system and boot directly into a new kernel, without firmware
+      reinitialisation. A suitable kernel image must be loaded first; see
+      <b>kexec</b>(8).</dd>
   <dt id="s"><a class="permalink" href="#s"><b>-s</b></a></dt>
   <dd>Restart the service manager and all user-space services without restarting
       the system. This is the default if executed as <b>soft-reboot</b>.</dd>
@@ -104,14 +110,17 @@
     be executed. The first location is intended to allow customisation by the
     system administrator (and should usually be a script which on completion
     executes the 2nd shutdown hook, if present). The 2nd location is intended
-    for distribution control.</p>
+    for distribution control. The script will be passed a single argument, one
+    of &quot;poweroff&quot;, &quot;halt&quot;, &quot;reboot&quot; or
+    &quot;soft&quot; depending on the shutdown type (for kexec, if supported,
+    the argument will be &quot;reboot&quot;, as for a regular reboot).</p>
 <p class="Pp">If found and successfully executed, the shutdown hook should
     perform any special shutdown actions that depend on all processes being
     terminated. If the shutdown hook cleanly unmounts (or remounts as read-only)
     all file systems including the root file system, it should exit with status
     0 (success), which will prevent <b>shutdown</b> from attempting to unmount
     file systems itself. If it does not unmount file systems, the script should
-    not exit with status 0.</p>
+    exit with a status other than 0.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
@@ -125,8 +134,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">September 2024</td>
-    <td class="foot-os">Dinit 0.19.0</td>
+    <td class="foot-date">November 2025</td>
+    <td class="foot-os">Dinit 0.20.0</td>
   </tr>
 </table>
 </body>
