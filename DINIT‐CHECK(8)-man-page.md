@@ -7,28 +7,28 @@
 <body>
 <table class="head">
   <tr>
-    <td class="head-ltitle">DINITCHECK(8)</td>
+    <td class="head-ltitle">DINIT-CHECK(8)</td>
     <td class="head-vol">Dinit - service management system</td>
-    <td class="head-rtitle">DINITCHECK(8)</td>
+    <td class="head-rtitle">DINIT-CHECK(8)</td>
   </tr>
 </table>
 <div class="manual-text">
 <section class="Sh">
 <h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
-<p class="Pp">dinitcheck - check service configuration</p>
+<p class="Pp">dinit-check - check service configuration</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
-<p class="Pp HP"><b>dinitcheck</b> [<b>-d</b>|<b>--services-dir</b> <i>dir</i>]
+<p class="Pp HP"><b>dinit-check</b> [<b>-d</b>|<b>--services-dir</b> <i>dir</i>]
     [<i>service-name</i>...]</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
-<p class="Pp">The <b>dinitcheck</b> utility checks the service configuration for
-    <b>Dinit</b> services (see <b>dinit</b>(8)), and reports any errors it
+<p class="Pp">The <b>dinit-check</b> utility checks the service configuration
+    for <b>Dinit</b> services (see <b>dinit</b>(8)), and reports any errors it
     finds. This allows for finding errors before they can cause a service to
     fail to load during system operation.</p>
-<p class="Pp">Errors reported by <b>dinitcheck</b> include:</p>
+<p class="Pp">Errors reported by <b>dinit-check</b> include:</p>
 <ul class="Bl-bullet">
   <li>Syntax errors</li>
   <li>Invalid parameter values</li>
@@ -89,12 +89,12 @@
 <p class="Pp">For service properties that are subject to environment variable
     substitution, including <b>socket-listen</b>, <b>logfile</b>,
     <b>env-file</b>, <b>working-dir</b> and <b>pid-file</b>, the substitution
-    may have a different result when performed by <b>dinitcheck</b> than when
+    may have a different result when performed by <b>dinit-check</b> than when
     performed by <b>dinit</b> if the two processes have a different environment.
-    For this reason <b>dinitcheck</b> will issue a warning whenever substitution
-    is used, unless run in &quot;online&quot; mode (<b>--online</b> or
-    <b>-n</b>), in which case environment variable values are obtained from the
-    running instance of <b>dinit</b>.</p>
+    For this reason <b>dinit-check</b> will issue a warning whenever
+    substitution is used, unless run in &quot;online&quot; mode (<b>--online</b>
+    or <b>-n</b>), in which case environment variable values are obtained from
+    the running instance of <b>dinit</b>.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
@@ -108,8 +108,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">September 2024</td>
-    <td class="foot-os">Dinit 0.19.0</td>
+    <td class="foot-date">November 2025</td>
+    <td class="foot-os">Dinit 0.20.0</td>
   </tr>
 </table>
 </body>
