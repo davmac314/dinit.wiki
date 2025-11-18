@@ -49,9 +49,9 @@
 <dl class="Bl-tag">
   <dt id="d"><a class="permalink" href="#d"><b>-d</b> <i>dir</i>,
     <b>--services-dir</b> <i>dir</i></a></dt>
-  <dd>Specifies <i>dir</i> as the directory containing service definition files.
-      This can be specified multiple times for multiple service
-    directories.</dd>
+  <dd>Specifies <i>dir</i> as the directory containing service description
+      files. This can be specified multiple times for multiple service
+      directories.</dd>
 </dl>
 <dl class="Bl-tag">
   <dt></dt>
@@ -81,7 +81,7 @@
       socket is written on the file descriptor.</dd>
   <dt id="l"><a class="permalink" href="#l"><b>-l</b> <i>path</i>,
     <b>--log-file</b> <i>path</i></a></dt>
-  <dd>Species <i>path</i> as the path to the log file, to which Dinit will log
+  <dd>Specifies <i>path</i> as the path to the log file, to which Dinit will log
       status and error messages. Using this option inhibits logging via the
       syslog facility, however, all logging messages are duplicated as usual to
       the console (as long as <b>--quiet</b> has not also been specified). Note
@@ -91,7 +91,7 @@
       cannot be opened, Dinit will immediately exit with an error.</dd>
   <dt id="s"><a class="permalink" href="#s"><b>-s</b>, <b>--system</b></a></dt>
   <dd>Run as the system service manager. This is the default if invoked as the
-      root user. This option affects the default service definition directory
+      root user. This option affects the default service description directory
       and control socket path.</dd>
   <dt id="m"><a class="permalink" href="#m"><b>-m</b>,
     <b>--system-mgr</b></a></dt>
@@ -110,6 +110,11 @@
   <dd>Run in &quot;container mode&quot;, i.e. do not perform system management
       functions (such as shutdown/reboot). The <b>dinit</b> daemon will simply
       exit rather than executing the <b>shutdown</b> program.</dd>
+  <dt id="r"><a class="permalink" href="#r"><b>-r</b>,
+    <b>--auto-recovery</b></a></dt>
+  <dd>Automatically run the <i>recovery</i> service on apparent boot failures
+      (if all services stop without a shutdown command having been issued)
+      without prompting the user when Dinit is running as system manager.</dd>
   <dt id="q"><a class="permalink" href="#q"><b>-q</b>, <b>--quiet</b></a></dt>
   <dd>Run with no output to the terminal/console. This disables service status
       messages and sets the log level for the console log to <b>none</b>. To
@@ -131,7 +136,7 @@
       dependencies). If none are specified, defaults to <i>boot</i> (which
       requires that a suitable service description for the <i>boot</i> service
       exists). Multiple services can be specified in which case they will each
-      be started.
+      be started. An argument to the service may be included here.
     <p class="Pp"><b>Note:</b> on Linux, if <b>dinit</b> is running as PID 1 and
         with UID 0, it may ignore &quot;naked&quot; service names (without
         preceding <b>--service</b>/<b>-t</b>) provided on the command line. See
@@ -229,7 +234,8 @@
 <p class="Pp">If a service stops, and is a hard dependency of another service,
     the other service must also stop (and will be stopped automatically, though
     may restart automatically if configured to do so, which may in turn also
-    cause the dependency to restart).</p>
+    cause the dependency to restart). A service will not be stopped by
+    <b>dinit</b> until its dependents have completely stopped.</p>
 <p class="Pp">Services can be explicitly activated using the <b>dinitctl</b>(8)
     subcommand, <b>start</b> (activating a service will also cause it to start,
     if it is not already started). Explicit activation can be removed using the
@@ -244,11 +250,11 @@
     is that starting a service by explicitly activating it will also start any
     of its dependencies which are not currently started, and that then stopping
     the same service will result in the same set of dependencies also stopping;
-    there are exceptions to this, however - in particular, a stopped service
-    which is a soft dependency of an otherwise unrelated active service may be
-    started as a result of the starting of a third service, of which it is also
-    a dependency, and in this case the third service stopping again will not
-    cause the first to stop, since the second service remains an active
+    there are exceptions to this, however&#x2014;in particular, a stopped
+    service which is a soft dependency of an otherwise unrelated active service
+    may be started as a result of the starting of a third service, of which it
+    is also a dependency, and in this case the third service stopping again will
+    not cause the first to stop, since the second service remains an active
     dependent (it is not likely that this particular quirk of behaviour will
     ever be problematic or even noticed, but it is described here for
     completeness).</p>
@@ -380,15 +386,18 @@
     control-alt-delete key combination); SIGTERM stops services and halts the
     system; and SIGQUIT performs an immediate shutdown with no service
   rollback.</p>
-<p class="Pp">When run as a user process or system service manager only, SIGINT
-    and SIGTERM both stop services and exit Dinit; SIGQUIT exits Dinit
-    immediately.</p>
+<p class="Pp">When run as a user instance or system service manager (but not
+    system manager), SIGINT and SIGTERM both stop services and exit Dinit;
+    SIGQUIT exits Dinit immediately.</p>
+<p class="Pp">Regardless of operation mode, SIGUSR1 will open the control
+    socket, if it is not yet open or if it has been deleted from the file
+    system.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
   ALSO</a></h1>
-<p class="Pp"><b>dinitctl</b>(8), <b>dinit-service</b>(5), <b>dinitcheck</b>(8),
-    <b>shutdown(8)</b>.</p>
+<p class="Pp"><b>dinitctl</b>(8), <b>dinit-service</b>(5),
+    <b>dinit-check</b>(8), <b>shutdown(8)</b>.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="AUTHOR"><a class="permalink" href="#AUTHOR">AUTHOR</a></h1>
@@ -397,8 +406,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">September 2024</td>
-    <td class="foot-os">Dinit 0.19.0</td>
+    <td class="foot-date">November 2025</td>
+    <td class="foot-os">Dinit 0.20.0</td>
   </tr>
 </table>
 </body>
