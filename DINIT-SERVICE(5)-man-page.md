@@ -26,13 +26,13 @@
 <h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
 <p class="Pp">The service description files for <b>Dinit</b> each describe a
     service. The name of the file corresponds to the name of the service it
-    describes.</p>
+    describes (minus its argument; see <b>SERVICE ARGUMENTS</b>).</p>
 <p class="Pp">Service description files specify the various attributes of a
-    service. A service description file is named after the service it
-    represents, and is a plain-text file with simple key-value format. The
-    description files are located in a service description directory; See
-    <b>dinit</b>(8) for more details of the default service description
-    directories, and how and when service descriptions are loaded.</p>
+    service. A service description file is a plain-text file with simple
+    key-value format. The description files are located in a service description
+    directory; See <b>dinit</b>(8) for more details of the default service
+    description directories, and how and when service descriptions are
+  loaded.</p>
 <p class="Pp">All services have a <i>type</i> and a set of <i>dependencies</i>.
     These are discussed in the following subsections. The type, dependencies,
     and other attributes are specified via property settings, the format of
@@ -41,6 +41,19 @@
 <p class="Pp">In addition to service properties, some meta-commands can be used
     within service description files. See the <b>META-COMMANDS</b> subsection
     for more information.</p>
+<section class="Ss">
+<h2 class="Ss" id="SERVICE_ARGUMENTS"><a class="permalink" href="#SERVICE_ARGUMENTS">SERVICE
+  ARGUMENTS</a></h2>
+<p class="Pp">A service description may act as a template for multiple related
+    services. The full name of a service can include an argument, following the
+    base name of the service suffixed by an 'at' symbol (<b>@</b>), in the form
+    <i>base-name@argument</i>. The argument value may be substituted into
+    various service setting values by using a '<b>$1</b>' marker in the value
+    specified in the service description (see <b>VARIABLE SUBSTITUTION</b>). The
+    full name (base name together with argument) uniquely identifies a service
+    instance, and each instance is loaded separately, remaining independent of
+    other instances.</p>
+</section>
 <section class="Ss">
 <h2 class="Ss" id="SERVICE_TYPES"><a class="permalink" href="#SERVICE_TYPES">SERVICE
   TYPES</a></h2>
@@ -160,6 +173,16 @@
 <p class="Pp">Setting a property generally overrides any previous setting (from
     prior lines). However some properties are set additively; these include
     dependency relationships and <b>options</b> properties.</p>
+<p class="Pp">Some properties that specify file paths are currently resolved (if
+    the specified path is relative) starting from the directory containing the
+    top-level service description file, whereas others are resolved from the
+    directory containing the service description fragment in which the setting
+    value is defined (a &quot;fragment&quot; may be the service description file
+    itself, or it may be a file included via <b>@include</b> or similar; see
+    <b>META-COMMANDS</b>). In particular, the `---.d' settings (such as
+    <b>waits-for.d</b>) are resolved from the containing fragment. For all other
+    settings, it is recommended to provide absolute paths to be robust against
+    future changes in Dinit.</p>
 <p class="Pp">The following properties can be specified:</p>
 <dl class="Bl-tag">
   <dt id="type"><a class="permalink" href="#type"><b>type</b> = {process |
@@ -221,10 +244,10 @@
       in the same format recognised by the <b>dinit</b> command's
       <b>--env-file</b> option (see <b>dinit</b>(8)). The file is read when the
       service is loaded, therefore values from it can be used in variable
-      substitutions (see <b>VARIABLE SUBSTITUTION</b>). Variable substitution is
-      not performed on the <b>env-file</b> property value itself. If the path is
-      not absolute, it is resolved relative to the directory containing the
-      service description.</dd>
+      substitutions (see <b>VARIABLE SUBSTITUTION</b>). Pre-load variable
+      substitution is performed on the <b>env-file</b> property value itself. If
+      the path is not absolute, it is resolved relative to the directory
+      containing the service description.</dd>
   <dt id="restart"><a class="permalink" href="#restart"><b>restart</b> = {yes |
     true | on-failure | no | false}</a></dt>
   <dd>Indicates whether the service should automatically restart if it stops,
@@ -300,7 +323,8 @@
   <dd>This service depends on the named service. Starting this service will
       start the named service; the command to start this service will not be
       executed until the named service has started. If the named service stops
-      then this service will also be stopped.</dd>
+      then this service will also be stopped. The <i>service-name</i> is subject
+      to pre-load variable substitution (see <b>VARIABLE SUBSTITUTION</b>).</dd>
   <dt id="depends~2"><a class="permalink" href="#depends~2"><b>depends-ms</b>:
     <i>service-name</i></a></dt>
   <dd>This service has a &quot;milestone&quot; dependency on the named service.
@@ -308,14 +332,16 @@
       start until the named service has started, and will fail to start if the
       named service does not start. Once the named (dependent) service reaches
       the started state, however, the dependency may stop without affecting the
-      dependent service.</dd>
+      dependent service. The name is likewise subject to pre-load variable
+      substitution.</dd>
   <dt id="waits"><a class="permalink" href="#waits"><b>waits-for</b>:
     <i>service-name</i></a></dt>
   <dd>When this service is started, wait for the named service to finish
       starting (or to fail starting) before commencing the start procedure for
       this service. Starting this service will automatically start the named
       service. If the named service fails to start, this service will start as
-      usual (subject to other dependencies being met).</dd>
+      usual (subject to other dependencies being met). The name is likewise
+      subject to pre-load variable substitution.</dd>
   <dt id="depends~3"><a class="permalink" href="#depends~3"><b>depends-on.d</b>:
     <i>directory-path</i></a></dt>
   <dd>For each file name in <i>directory-path</i> which does not begin with a
@@ -329,7 +355,11 @@
 <dl class="Bl-tag">
   <dt></dt>
   <dd>The directory path, if not absolute, is relative to the directory
-      containing the service description file.</dd>
+      containing the service description file. The <i>directory-path</i> is
+      subject to pre-load variable substitution (see <b>VARIABLE
+      SUBSTITUTION</b>).
+    <p class="Pp"></p>
+  </dd>
 </dl>
 <dl class="Bl-tag">
   <dt id="depends~4"><a class="permalink" href="#depends~4"><b>depends-ms.d</b>:
@@ -349,6 +379,13 @@
       this service will not cause it to start (nor wait for it in that case). It
       does not by itself cause the named service to be loaded (if loaded later,
       the &quot;after&quot; relationship will be enforced from that point).</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>The name is subject to pre-load variable substitution (see <b>VARIABLE
+      SUBSTITUTION</b>).</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="before"><a class="permalink" href="#before"><b>before</b>:
     <i>service-name</i></a></dt>
   <dd>When starting the named service, if this service is also starting, wait
@@ -357,6 +394,13 @@
       this service from the named service. However, it does not by itself cause
       the named service to be loaded (if loaded later, the &quot;before&quot;
       relationship will be enforced from that point).</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>The name is subject to pre-load variable substitution (see <b>VARIABLE
+      SUBSTITUTION</b>).</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="chain"><a class="permalink" href="#chain"><b>chain-to</b> =
     <i>service-name</i></a></dt>
   <dd>When this service terminates (i.e. starts successfully, and then stops of
@@ -380,6 +424,9 @@
       abnormally or with an exit status indicating an error. However, if the
       <b>always-chain</b> option is set the chain is started regardless of the
       reason and the status of this service termination.</dd>
+  <dt></dt>
+  <dd>The name is subject to pre-load variable substitution (see <b>VARIABLE
+      SUBSTITUTION</b>).</dd>
 </dl>
 <dl class="Bl-tag">
   <dt id="socket"><a class="permalink" href="#socket"><b>socket-listen</b> =
@@ -445,8 +492,8 @@
 </ul>
 </div>
 <dl class="Bl-tag">
-  <dt id="log"><a class="permalink" href="#log"><b>log-type</b> = {file | buffer
-    | pipe | none}</a></dt>
+  <dt id="log"><a class="permalink" href="#log"><b>log-type</b> = {<b>file</b> |
+    <b>buffer</b> | <b>pipe</b> | <b>none</b>}</a></dt>
   <dd>Specifies how the output of this service is logged. This setting is valid
       only for process-based services (including <b>scripted</b> services).</dd>
 </dl>
@@ -466,9 +513,9 @@
 </div>
 <dl class="Bl-tag">
   <dt></dt>
-  <dd>The default log type is <b>none</b>, unless the <b>logfile</b> setting is
-      specified in which case the default log type is <b>file</b>. For
-      <b>pipe</b> (and <b>buffer</b>, which uses a pipe internally) note that
+  <dd>The default log type is <b>none</b>, but note that specifying a
+      <b>logfile</b> setting can change the log type to <b>file</b>. For
+      <b>pipe</b> (and <b>buffer</b>, which uses a pipe internally), note that
       the pipe created may outlive the service process and be re-used if the
       service is stopped and restarted.</dd>
 </dl>
@@ -482,13 +529,22 @@
       <b>logfile-uid</b>, <b>logfile-gid</b> and <b>logfile-permissions</b>
       settings. This setting has no effect if the service is set to run on the
       console (via the <b>runs-on-console</b>, <b>starts-on-console</b>, or
-      <b>shares-console</b> options). The value is subject to variable
-      substitution (see <b>VARIABLE SUBSTITUTION</b>). Note that if the
-      directory in which the logfile resides does not exist (or is not otherwise
-      accessible to <b>dinit</b>) when the service is started, the service will
-      not start successfully. If this settings is specified and <b>log-type</b>
-      is not specified or is currently <b>none</b>, then the log type will be
-      changed to <b>file</b>.</dd>
+      <b>shares-console</b> options).</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>The log file path is subject to variable substitution (see <b>VARIABLE
+      SUBSTITUTION</b>).</dd>
+  <dt></dt>
+  <dd>Note that if the directory in which the logfile resides does not exist (or
+      is not otherwise accessible to <b>dinit</b>) when the service is started,
+      the service will not start successfully.</dd>
+  <dt></dt>
+  <dd>If this settings is specified and <b>log-type</b> is not specified or is
+      currently <b>none</b>, then the log type will be changed to
+    <b>file</b>.</dd>
+</dl>
+<dl class="Bl-tag">
   <dt id="logfile~2"><a class="permalink" href="#logfile~2"><b>logfile-permissions</b>
     = <i>octal-permissions-mask</i></a></dt>
   <dd>Gives the permissions for the log file specified using <b>logfile</b>.
@@ -523,7 +579,9 @@
       another service. For example, this allows this service to act as a logging
       agent for another service. The named service must be a process-based
       service with <b>log-type</b> set to <b>pipe</b>. This setting is only
-      valid for <b>process</b> and <b>bgprocess</b> services.</dd>
+      valid for <b>process</b> and <b>bgprocess</b> services. The
+      <i>service-name</i> is subject to pre-load variable substitution (see
+      <b>VARIABLE SUBSTITUTION</b>).</dd>
   <dt id="options"><a class="permalink" href="#options"><b>options</b>:
     <i>option</i>...</a></dt>
   <dd>Specifies various options for this service. See the <b>OPTIONS</b>
@@ -599,6 +657,12 @@
       <b>RESOURCE LIMITS</b> section. Note that some operating systems (notably,
       OpenBSD) do not support this limit; the setting will be ignored on such
       systems.</dd>
+  <dt id="nice"><a class="permalink" href="#nice"><b>nice</b> =
+    <i>nice-value</i></a></dt>
+  <dd>Specifies the CPU priority of the process. When the given value is out of
+      range for the operating system, it will be clamped to supported range, but
+      no error will be issued. On Linux, this also sets the autogroup priority,
+      assuming procfs is mounted.</dd>
   <dt id="run~2"><a class="permalink" href="#run~2"><b>run-in-cgroup</b> =
     <i>cgroup-path</i></a></dt>
   <dd>Run the service process(es) in the specified cgroup (see
@@ -622,6 +686,80 @@
   <dd>This setting is only available if <b>dinit</b> was built with cgroups
       support.</dd>
 </dl>
+<dl class="Bl-tag">
+  <dt id="capabilities"><a class="permalink" href="#capabilities"><b>capabilities</b>
+    = <i>iab</i></a></dt>
+  <dd></dd>
+  <dt id="capabilities~2"><a class="permalink" href="#capabilities~2"><b>capabilities</b>
+    += <i>iab-addendum</i></a></dt>
+  <dd>Set the &quot;IAB&quot; capability vectors, which will determine the
+      capabilities that the service process(es) are run with. The syntax of
+      <i>iab</i> follows the regular capabilities &quot;IAB&quot; format, with
+      comma-separated capabilities (see <b>capabilities</b>(7),
+      <b>cap_iab</b>(3)) for three vectors: inheritable (I), &quot;ambient&quot;
+      i.e. effective by default (A), and blocked (B). If this property is not
+      specified, the IAB vectors for service processes will not be modified by
+      <b>dinit</b>. The append form of this setting will add to the previous IAB
+      string, automatically inserting a comma as separator.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>To provide a capability to an otherwise unprivileged process, add the
+      capability to the &quot;Ambient&quot; (and &quot;Inherited&quot;)
+      capability sets using <b>^CAP_NAME</b>, where CAP_NAME is the name of the
+      capability. For example, to allow a process to bind to privileged TCP/IP
+      ports, use <b>^CAP_NET_BIND_SERVICE</b>.</dd>
+  <dt></dt>
+  <dd>This setting is only available if <b>dinit</b> was built with capabilities
+      support.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt id="securebits"><a class="permalink" href="#securebits"><b>securebits</b>
+    = <i>securebits-flags</i></a></dt>
+  <dd></dd>
+  <dt id="secure"><a class="permalink" href="#secure"><b>secure-bits</b> +=
+    <i>securebits-flags-addendum</i></a></dt>
+  <dd>This is a companion option to <b>capabilities</b>, specifying the
+      `securebits' flags (see <b>capabilities</b>(7)) for the service
+      process(es). It is specified as a list of flag names separated by white
+      space. The allowed flags are <b>keep-caps</b>, <b>no-setuid-fixup</b>,
+      <b>noroot</b>, and each of these with <b>-locked</b> appended. The `+='
+      operator used with this setting can be used to add additional securebits
+      flags on top of those specified previously.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>This setting is only available if <b>dinit</b> was built with capabilities
+      support.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt id="ioprio"><a class="permalink" href="#ioprio"><b>ioprio</b> =
+    <i>ioprio-value</i></a></dt>
+  <dd>Specifies the I/O priority class and value for the service's process(es).
+      The permitted values are <b>none</b>, <b>idle</b>,
+      <b>realtime:</b><i>PRIO</i>, and <b>best-effort:</b><i>PRIO</i>, where
+      <i>PRIO</i> is an integer value no less than 0 and no more than 7.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>This setting is only available if <b>dinit</b> was built with ioprio
+      support.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt id="oom"><a class="permalink" href="#oom"><b>oom-score-adj</b> =
+    <i>adj-value</i></a></dt>
+  <dd>Specifies the OOM killer score adjustment for the service's process(es).
+      The value is an integer no less than -1000 and no more than 1000.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>This setting is only available if <b>dinit</b> was built with OOM score
+      adjustment support.</dd>
+  <dt></dt>
+  <dd>This setting requires the `proc' filesystem to be mounted (at
+      <b>/proc</b>) before the service process begins execution, and will result
+      in a service startup failure if that is not the case.</dd>
+</dl>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h2>
@@ -632,7 +770,9 @@
       be directed to the console (or precisely, to the device to which
       <b>dinit</b>'s standard output stream is connected). A service running on
       the console prevents other services from running on the console (they will
-      queue for the console).</dd>
+      queue for access to the console), and inhibits <b>dinit</b>'s own output
+      to it (some output will be buffered and displayed later, but some may be
+      dropped completely).</dd>
 </dl>
 <dl class="Bl-tag">
   <dt></dt>
@@ -775,6 +915,17 @@
   <dt></dt>
   <dd>This option can be used for scripted and internal services only.</dd>
 </dl>
+<dl class="Bl-tag">
+  <dt id="no"><a class="permalink" href="#no"><b>no-new-privs</b></a></dt>
+  <dd>Normally, child processes can gain privileges that their parent did not
+      have, such as setuid or setgid and file capabilities. This option can be
+      specified to prevent the service from gaining such privileges.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>This setting is only available if <b>dinit</b> was built with capabilities
+      support.</dd>
+</dl>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="RESOURCE_LIMITS"><a class="permalink" href="#RESOURCE_LIMITS">RESOURCE
@@ -822,6 +973,10 @@
     `<b>word</b>' if variable is set). Unlike in shell expansion, the
     substituted <b>word</b> does not itself undergo expansion and cannot contain
     closing brace characters or whitespace, even if quoted.</p>
+<p class="Pp">To substitute the service argument, the `<b>$1</b>' syntax may be
+    used. The complete syntax of the substitution is supported here. Services
+    without an argument are treated as if the variable was unset, which affects
+    some of the curly brace syntax variants.</p>
 <p class="Pp">Note that by default, command-line variable substitution occurs
     after splitting the line into separate arguments and so a single environment
     variable cannot be used to add multiple arguments to a command line. If a
@@ -855,6 +1010,14 @@
     variable values in service commands and parameters can be used as means to
     provide easily-adjustable service configuration, but is not ideal for this
     purpose and alternatives should be considered.</p>
+<p class="Pp">A &quot;pre-load&quot; variable substitution is performed for
+    certain service properties (as documented), including <b>depends-on</b> as
+    well as <b>before</b>/<b>after</b> and similar, instead of the usual
+    (post-load) substitution. This form of substitution is performed before the
+    service environment is loaded. It can substitute service arguments and
+    environment variables set within <b>dinit</b> only; any service-specific
+    variables that will be loaded from file (as specified using <b>env-file</b>)
+    are not available.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="META-COMMANDS"><a class="permalink" href="#META-COMMANDS">META-COMMANDS</a></h2>
@@ -867,11 +1030,26 @@
 <dl class="Bl-tag">
   <dt><b>@include</b> <i>path</i></dt>
   <dd>Include the contents of another file, specified via its full path. If the
-      specified file does not exist, an error is produced.</dd>
+      specified file does not exist, an error is produced. The <i>path</i> is
+      subject to pre-load variable substitution (see <b>VARIABLE
+      SUBSTITUTION</b>). It is resolved relative to the path of the service
+      description file or fragment containing the directive.</dd>
   <dt><b>@include-opt</b> <i>path</i></dt>
   <dd>As for <b>@include</b>, but produces no error if the named file does not
       exist.</dd>
+  <dt><b>@meta</b> <i>sub-command</i></dt>
+  <dd>Introduces information (about a service) that is not used by
+      <b>dinit</b>(8) but that may be used or processed by other tools. The
+      following sub-command is supported by <b>dinitctl</b>(8):</dd>
 </dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt><b>@meta enable-via</b><b> </b><i>service-name</i></dt>
+  <dd>Specifies the default service that this service should be added as a
+      dependency of in order to &quot;enable&quot; it (as per the <b>dinitctl
+      enable</b> command).</dd>
+</dl>
+</div>
 </section>
 </section>
 <section class="Sh">
@@ -922,8 +1100,8 @@
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">September 2024</td>
-    <td class="foot-os">Dinit 0.19.0</td>
+    <td class="foot-date">November 2025</td>
+    <td class="foot-os">Dinit 0.20.0</td>
   </tr>
 </table>
 </body>
